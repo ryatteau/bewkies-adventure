@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Bewkie’s Adventure</title>
+<meta name="theme-color" content="#103844">
+<meta name="description" content="Explore twelve yards with four friends in Bewkie’s Great Escape, Adventure Edition.">
+<link rel="icon" type="image/png" href="paw-192.png">
+<link rel="apple-touch-icon" href="paw-192.png">
+<link rel="manifest" href="game.webmanifest">
+<style>
+@font-face{font-family:Lilita;src:url(vendor/Lilita.ttf)}@font-face{font-family:Nunito;src:url(vendor/Nunito.ttf);font-weight:200 1000}
+*{margin:0;touch-action:none;overscroll-behavior:none;user-select:none}body{background:#123644;color:#fff7df;overflow:hidden}canvas{display:block;width:100vw;height:100dvh}#loading{position:absolute;inset:0;display:grid;place-content:center;font:4vmin Lilita;text-align:center;padding:9vw;background:radial-gradient(#216664,#0e303e)}#loading>strong{color:#ffc857;font-size:7vmin}#announce{position:absolute;left:-9999px}
+#friends{width:min(70vw,330px);height:1em;accent-color:#ffc453;margin:1.1em auto 0}
+#loading{font-size:clamp(19px,4vmin,34px)}#loading>strong{font-size:clamp(30px,7vmin,66px)}
+</style><canvas id="view" role="application" aria-label="Bewkie’s Great Escape. Enter to play. Arrows to walk. H for help. Escape for pause."></canvas><div id="loading"><strong>Bewkie’s Great Escape</strong>Waking up the neighborhood…<progress id="friends" max="8" value="0" aria-label="Loading the pets"></progress></div><div id="announce" role="status"></div><input id="file" hidden type="file" accept="application/json"><script type="module" src="main.js"></script></html>

@@ -1,0 +1,24 @@
+{
+  "name": "Bewkie’s Great Escape · Adventure Edition",
+  "short_name": "Bewkie",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#103844",
+  "theme_color": "#103844",
+  "icons": [
+    {
+      "src": "paw-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "paw-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# Bewkie’s Great Escape · Adventure Edition
+
+[Play on your phone or computer](https://ryatteau.github.io/bewkies-adventure/) · [Save a bookmark or scan the QR code](https://ryatteau.github.io/bewkies-adventure/bookmark/)
+
+Follow a squirrel through twelve yards with Bewkie, Kiki, Chester and Draco. Squeak the ball to start. Look for the paw prints. Tap the lightbulb and choose **Show me** for a little help. There’s no time limit.
+
+| Action | Phone | Keyboard & mouse | Xbox |
+| --- | --- | --- | --- |
+| Walk | Drag on the left | Arrows or WASD | Left stick |
+| Look | Drag on the right | Drag | Right stick |
+| Action | Gold paw | E or Enter | A |
+| Special skill | Little portrait by the paw | Space | X |
+| Switch friends | Top portrait | 1 to 4 | Y, choose, A |
+| Help | Lightbulb | H | D-pad up |
+| Pause | Two bars | Esc | Menu |
+
+Use a current Chrome browser with WebGL 2. On a phone, try landscape for a wider view. **Settings** includes bigger buttons, reduced motion, low detail, captions and spoken clues. Speech uses a local English voice when available.
+
+The game saves in this browser. A bookmark opens the game on another device. For progress, use **Settings → Save a copy** and **Load a copy** to move a save between devices.
+
+## Run locally
+
+Serve this directory with any static HTTP server and visit the server address. For example, with Python installed, run `python -m http.server 8080 --bind 127.0.0.1` on an available port and open [the local game](http://127.0.0.1:8080/). The models are gzip compressed. The browser handles decompression.
+
+## Credits
+
+Adventure Edition uses original pet models, scenery, music, effects and gameplay. The [Three.js MIT license](vendor/LICENSE) and [Lilita One](vendor/Lilita-license.txt) and [Nunito](vendor/Nunito-license.txt) font licenses accompany the game.
