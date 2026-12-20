@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="image" href="assets/rescue-book/collar.webp">
+<title>The Missing Puppy · Bewkie’s Adventure 2</title>
+<link rel="stylesheet" href="rescue.css"><link rel="stylesheet" href="stories.css"><link rel="icon" href="data:,">
+<canvas id="scene" aria-label="Fern Hollow. Walk with WASD or arrows. Drag to look. Press E to interact."></canvas>
+<main id="hud" hidden>
+ <div id="mission"><small id="chapter"></small><strong id="goal"></strong></div>
+ <button id="map" aria-label="Picture map">🗺️ M</button>
+ <button id="stories" aria-label="Home · Stories">🏠</button>
+ <button id="menu" aria-label="Pause and settings">Ⅱ</button>
+ <div id="toast" role="status"></div>
+ <button id="talk" hidden></button>
+ <div id="stick"><i></i></div>
+ <div id="bar"><button id="friend"></button><button id="hint">Hint</button><button id="paw"></button></div>
+</main>
+<div id="shade"><section id="card" aria-label="Adventure menu"><h1>The Missing Puppy</h1>Waking up the forest…</section></div>
+<div id="warning" role="alert"></div>
+<script type="module" src="rescueMain.js"></script>
+</html>

@@ -15,41 +15,8 @@ function form(g,c,p,s,angle=0){
  const m=new T.Mesh(oval,new T.MeshStandardMaterial({color:c,roughness:.77}));
  m.position.set(...p);m.scale.set(...s);m.rotation.z=angle;g.add(m);return m;
 }
-export function squirrel(){
- const g=new T.Group(), body=new T.Group(),tail=new T.Group();g.add(body);body.add(tail);
- const grey=0x835035,red=0x965130,cream=0xffdbad;
- form(body,grey,[-.13,.245,0],[.351,.17,.129],-.119);
- form(body,cream,[.06,.192,0],[.216,.113,.121],.15);
- form(body,red,[.245,.301,0],[.14,.122,.116]);
- form(body,grey,[.34,.276,0],[.108,.069,.084],-.28);
- form(body,0x170d08,[.43,.275,0],[.027,.026,.029]);
- let limbs=[];
- for(let s of [-1,1]){
-  form(body,grey,[.19,.42,.053*s],[.048,.087,.039],.245);
-  form(body,0x1b110b,[.291,.33,.101*s],[.03,.032,.024]);
-  form(body,0xffedce,[.297,.343,.122*s],[.009,.008,.006]);
-  form(body,grey,[-.241,.227,.074*s],[.152,.136,.089],.41);
-  for(let i of [-1,1]){
-    let leg=new T.Group();leg.position.set(i*.195-.058,.161,.093*s);body.add(leg);
-    form(leg,red,[0,-.058,0],[.045,.098,.039]);
-    form(leg,grey,[.038,-.136,.005*s],[.095,.029,.031]);
-    limbs.push([leg,i,s]);
-  }
- }
- tail.position.set(-.353,.31,0);
- const line=new T.CatmullRomCurve3([new T.Vector3(),new T.Vector3(-.165,.202,.01),new T.Vector3(-.22,.404,.015),new T.Vector3(-.46,.467,.015),new T.Vector3(-.61,.363,0)]);
- for(let j=0;j<21;j++){
-   let u=j/20,a=line.getPoint(u),d=.053+.091*Math.sin(Math.PI*u),m=form(tail,j<17?0x744631:0x95684a,a.toArray(),[d,d,d*.78]);
-   m.rotation.x=u;
- }
- g.run=(t)=>{
-   const stride=t*22,air=Math.pow(Math.sin(stride),2);
-   body.position.y=.089*air;body.rotation.z=.07*Math.sin(stride*2);
-   tail.rotation.z=.26+.28*Math.sin(stride-.43);
-   for(let [leg,i,s] of limbs)leg.rotation.z=.82*Math.sin(stride+s*.17)*i;
- };
- return g;
-}
+import {squirrel} from './squirrel.js'
+export {squirrel}
 function acorn(){
  let g=new T.Group();
  form(g,0x9c501c,[0,-.009,0],[.052,.064,.052]);

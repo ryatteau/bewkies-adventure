@@ -10,6 +10,7 @@ const shapes={
  leaf:new T.IcosahedronGeometry(.5,1),
  bloom:new T.IcosahedronGeometry(.5,0),
  rod:new T.CylinderGeometry(.5,.5,1,12),
+ twig:new T.CylinderGeometry(.5,.5,1,5,1,true),
  cone:new T.CylinderGeometry(.01,.5,1,10),
  ring:new T.TorusGeometry(.46,.044,6,24)
 };
@@ -52,7 +53,7 @@ export class Batch{
    const v=new T.Vector3(...b).sub(new T.Vector3(...a));
    let len=v.length();
    const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));
-   return this.shape('rod',c,...mid,r,len,r,e.x,e.y,e.z);
+   return this.shape(r<.064?'twig':'rod',c,...mid,r,len,r,e.x,e.y,e.z);
  }
  mesh(mat=plain){
    let g=new T.BufferGeometry();
@@ -85,6 +86,12 @@ export function bush(b,x,y,z,size,r,blossoms=true){
 export function tree(b,x,z,s,r,blossom){
  let bark=0x775541;
  b.pole(bark,x,s*.72,z,.164*s,1.44*s);
+ // Flared root buttresses, grooves and short twigs along the walking route.
+ for(let j=0;j<5;j++){
+   const a=j*2.399,dx=Math.sin(a)*s,dz=Math.cos(a)*s
+   b.bar(j%2?0x664531:0x835e48,[x+dx*.061,.35*s,z+dz*.061],[x+dx*.185,.012,z+dz*.185],.047*s)
+   b.bar(j%2?0x6a4b38:0x866349,[x+dx*.082,.14*s,z+dz*.082],[x+dx*.074,.87*s,z+dz*.074],.012*s)
+ }
  for(let i=0;i<6;i++){
    let a=i*2.4,dx=Math.cos(a)*s,dz=Math.sin(a)*s,h=(1.33+.57*r())*s;
    b.bar(bark,[x,.78*s,z],[x+dx*.55,h,z+dz*.55],.076*s);

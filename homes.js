@@ -1,3 +1,4 @@
+import {sill} from './solids.js'
 // Local coordinates. Front elevation faces +Z. Units match the course grid.
 const cream=0xfff1d2,white=0xfff9ec,slate=0x3e4b50,glass=0x36566a,wood=0x905130,fern=0x1a5953;
 function pane(b,x,y,z,w,h,shutters=false){
@@ -68,6 +69,10 @@ export function ranch(b){
     b.box(0x764234,x,.142,1.9,.159,.188,.151)
  }
  panePair(-4.279,0,.886,1.275);panePair(-1.817,0,1.34,1.566);entry(b,0x31423d);
+ // A broad landing on the outside of the sitting-room window.
+ b.box(trim,sill.x,sill.y-.055,sill.z,sill.w,.11,sill.d)
+ b.box(cream,sill.x,sill.y-.008,sill.z,sill.w+.036,.016,sill.d+.024)
+ for(const sign of [-1,1])b.bar(post,[sill.x+.62*sign,.55,.034],[sill.x+.62*sign,.78,.53],.078)
  gutter(-5.302,.013);
  // Projecting brick wing. The ridgeline is perpendicular to the main roof.
  const g=3.796,z=2.235,half=2.11,rise=.98,pitch=Math.atan2(rise,half);
@@ -112,8 +117,8 @@ export function neighbor(b,type){
  }
  if(shop){
    b.box(cream,0,h,-1.696,6.66,.197,3.88);
-   for(let j=0;j<24;j++)b.box(j%2?white:0xda393b,(j-11.5)*.27,2.728,.859,.274,.103,1.91,.327)
-     .orb(j%2?white:0xda393b,(j-11.5)*.27,2.349,1.723,.271,.274,.085);
+   for(let j=0;j<24;j++)b.box(j%2?white:0xda393b,(j-11.5)*.27,3.068,.689,.274,.103,1.53,.327)
+     .orb(j%2?white:0xda393b,(j-11.5)*.27,2.752,1.389,.271,.274,.085);
  }else roof(b,0,h+.07,-1.732,w+.46,4.369,barn?1.912:blue?1.21:.821,barn?0x5f6561:slate);
  for(let i of [-1,1]){
    if(!split||i===-1)pane(b,i*(blue?1.684:2),1.437,.044,shop?1.86:1.165,1.269,!shop);
@@ -134,9 +139,7 @@ export function neighbor(b,type){
 export function tire(b){
  b.pole(wood,-.302,1.202,0,.172,2.403);
  b.bar(wood,[-.39,1.616,0],[.514,1.778,0],.119);
- b.pole(0xb29366,.167,1.321,0,.043,.909);
- b.shape('ring',0x252e35,.161,.653,0,.576,.576,.75,0,.21);
- b.shape('ring',0x35414c,.161,.653,0,.503,.503,1.49,0,.21);
+ for(let j=0;j<4;j++)b.pole(0xddaf72,.161,1.69+j*.022,0,.115,.018);
  for(let j=0;j<8;j++)b.shape('leaf',j%2?0x507641:0x83a837,.41*Math.cos(2.4*j)-.238,2.04+.09*(j%4),.41*Math.sin(2.4*j),.83,.61,.731);
 }
 export function table(b,bench=false){

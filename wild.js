@@ -1,91 +1,79 @@
 import * as T from './vendor/three.module.min.js'
 import {Batch,at,shade,ivory,navy,gold,pine,berry} from './scenery.js'
-import {build,ball,wood,tan,red,pink,aqua,leaf,blue,road} from './yards.js'
+import {build,rope,wood,tan,red,pink,aqua,leaf,blue,road} from './yards.js'
 import {prop} from './actors.js'
-import {by,range,bearing,wrap,places} from './trail.js'
+import {by,returnedRope,range,bearing,wrap,places} from './trail.js'
 import {clamp,mix,ease,bump,pulse} from './roster.js'
 import {seedRandom} from './sound.js'
 import {district} from './district.js'
-const cocoa=0x563633,eye=0x201925,silver=0x929195,honey=0xc9763d,cream=0xffe3b1
-export function animal(scene,type,s){
- let bird=['hen','goose'].includes(type),dog=['guard','old','puppy'].includes(type),mask=type==='coon',cat=type==='cat'
- let fur=({goose:ivory,hen:0xf7d499,coon:0x6f6869,cat:0x4d4750,old:0x926644,guard:0xc58a50,puppy:0xd89750,possum:silver})[type]
- let g=new T.Group();scene.add(g);g.scale.setScalar(s)
- build(g,0,0,0,b=>{
-   b.orb(fur,0,.475,0,.56,.543,.915).orb(cream,0,.43,.217,.46,.481,.594)
-   if(bird){
-    b.orb(fur,0,.688,.326,.27,type==='hen'?.51:.79,.26)
-    for(let j of [-1,1])b.orb(0xe2c39c,j*.236,.546,-.022,.172,.361,.586,.22)
-   }
-   if(dog)b.pole(type==='old'?aqua:berry,0,.649,.32,.436,.1)
- })
- let head=build(g,0,type==='goose'?1.11:bird?.92:.779,.393,b=>{
-   b.orb(fur,0,0,0,bird?.369:.581,bird?.32:.515,bird?.35:.5)
-   if(bird){
-    b.orb(gold,0,-.041,.181,.224,.109,.268)
-    if(type==='hen')for(let j=0;j<3;j++)b.orb(red,0,.139+j*.023,-.111+j*.092,.082,.147,.128)
-   }else{
-    b.orb(type==='old'?0xded2c2:cream,0,-.09,.197,.355,.241,.27)
-    b.orb(type==='possum'?pink:eye,0,-.038,.334,.12,.079,.083)
-    if(type==='guard')b.orb(pink,0,-.175,.296,.098,.115,.03)
-   }
-   for(let k of [-1,1]){
-    if(!bird){
-     if(type==='old'||type==='puppy')b.orb(cocoa,k*.276,-.036,-.011,.161,.44,.26,0,0,k*.22)
-     else if(mask||type==='possum')b.orb(eye,k*.229,.171,-.045,.179,.193,.092)
-     else{
-      let h=type==='guard'?.481:.3
-      b.shape('cone',fur,k*.206,.255,-.012,.296,h,.194,0,0,-k*.4)
-      b.shape('cone',pink,k*.208,.265,.047,.172,h*.674,.082,0,0,-k*.4)
-     }
-     if(mask)b.orb(eye,k*.142,.002,.177,.273,.154,.105,0,0,k*.3)
-     if(type==='old')b.orb(0xded2c2,k*.12,.109,.207,.144,.042,.049,0,0,k*-.21)
-    }
-    let x=k*(bird?.131:.116),z=bird?.102:.218
-    b.orb(eye,x,.025,z,.088).orb(white,x-.015,.045,z+.037,.022)
-   }
- })
- let tail=build(g,0,.53,-.338,b=>{
-  if(mask){for(let j=0;j<6;j++)b.orb(j%2?silver:eye,0,.045*j,-j*.117,.21,.255,.218)}
-  else b.orb(fur,0,.159,-.158,.137,.51,.145,-.756)
- })
- let legs=[]
- for(let j of [-1,1])for(let k of bird?[0]:[-1,1]){
-   legs.push(build(g,j*.16,.397,.26*k,b=>b.pole(bird?gold:fur,0,-.157,0,bird?.054:.138,.315).orb(bird?gold:cream,0,-.335,.033,.16,.123,.219)))
- }
- let shadow=shade(g,0,0,1.27,1.8,.71,.02)
- g.act=(t,move=0,look=0,tilt=0)=>{
-   head.rotation.set(.065*Math.sin(t*2),clamp(look,-.86,.86),tilt+.046*Math.sin(2*t))
-   tail.rotation.y=Math.sin(t*(dog?7:3))*.45
-   legs.forEach((l,j)=>l.rotation.x=Math.sin(t*13)*(j===1||j===2?1:-1)*move)
- }
- return g
-}
+import {welcome} from './welcome.js'
+import {animal,prepareCast} from './neighbors.js'
+import {barbecue} from './caleb.js'
+import {bakerSpot,grillSpot} from './solids.js'
+import {roundVacuum} from './props.js'
 const white=0xfffbeb
-export function person(scene,x,z,s=1,baker=false){
- let skin=baker?0xae6545:0xe7a177,shirt=baker?ivory:0x229790
- let g=at(new T.Group(),x,0,z,scene);g.scale.setScalar(s)
- build(g,0,0,0,b=>{
-   b.orb(shirt,0,1.33,0,.672,.94,.48).orb(skin,0,2,.016,.503,.61,.481)
-   b.orb(cocoa,0,2.159,-.047,.536,.389,.494)
-   b.orb(cocoa,-.134,2.176,.146,.287,.146,.198)
-   b.orb(skin,0,1.977,.247,.106,.097,.084)
-   for(let i of [-1,1]){
-     b.orb(eye,i*.095,2.036,.246,.037,.055,.026)
-     b.orb(berry,i*.112,1.931,.216,.054,.021,.021)
-     b.pole(navy,i*.181,.558,0,.231,.949)
-     b.orb(wood,i*.181,.109,.066,.239,.21,.406)
-   }
-   b.bar(shirt,[-.24,1.58,0],[-.426,1.079,.05],.192)
-   b.orb(skin,-.426,1.055,.05,.171,.244,.169)
-   if(baker)b.pole(ivory,0,2.323,0,.579,.263).orb(ivory,0,2.46,0,.67,.314,.641).box(pink,0,1.224,.205,.52,.75,.129)
+// A satin bow toy hung from the outside edge of the playhouse roof.
+function ribbonToy(scene){
+ const pivot=new T.Group()
+ pivot.position.set(8.13,2.16,12.93)
+ scene.add(pivot)
+ build(scene,8.13,2.16,12.93,b=>{
+   b.bar(wood,[0,.088,0],[.64,.088,0],.072)
+   b.bar(wood,[.45,-.17,0],[.14,.088,0],.049)
+   b.shape('ring',gold,0,.025,0,.098,.108,.158)
+   b.pole(gold,.46,.028,0,.108,.155)
  })
- g.arm=build(g,.24,1.54,0,b=>b.bar(shirt,[0,0,0],[.288,.31,.12],.163).bar(skin,[.288,.31,.12],[.343,.611,.165],.128).orb(skin,.341,.65,.17,.201,.236,.133))
- shade(g,0,0,1.3,1.07,.62,.018)
- return g
+ const satin=new T.MeshPhongMaterial({color:0xec122e,specular:0xff9687,shininess:27,side:T.DoubleSide})
+ const edge=new T.MeshBasicMaterial({color:0xff9b6a,side:T.DoubleSide})
+ const bow=new T.Group();pivot.add(bow)
+ bow.position.y=-.423;bow.rotation.y=.68
+ // Each strip follows a folded centre line with a contrasting stitched hem.
+ function strip(points,loop){
+   const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+   const vertices=[],indices=[],hems=[],g=new T.BufferGeometry()
+   for(let j=0;j<=28;j++){
+     const t=j/28,p=path.getPoint(t),v=path.getTangent(t)
+     const across=loop?new T.Vector3(-v.y,v.x,.79).normalize():new T.Vector3(1,0,.36*Math.sin(6*t)).normalize()
+     const width=loop?.042+.031*Math.sin(Math.PI*t):.058
+     for(const k of [-1,-.87,0,.87,1]){
+       const q=p.clone().addScaledVector(across,k*width)
+       if(!loop&&j===28&&!k)q.y+=.067
+       vertices.push(q.x,q.y,q.z)
+     }
+     if(j)for(let k=0;k<4;k++){
+       const a=(j-1)*5+k
+       const faces=k===0||k===3?hems:indices
+       faces.push(a,a+1,a+5,a+1,a+6,a+5)
+     }
+   }
+   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex([...indices,...hems]);g.computeVertexNormals()
+   g.addGroup(0,indices.length,0);g.addGroup(indices.length,hems.length,1)
+   bow.add(new T.Mesh(g,[satin,edge]))
+ }
+ for(const d of [-1,1]){
+   strip([[0,0,0],[d*.16,.094,-.055],[d*.292,.113,-.076],[d*.31,-.016,-.027],[d*.23,-.074,.018],[0,0,.016]],true)
+   strip([[d*.037,-.02,.024],[d*.092,-.146,-.039],[d*.132,-.273,.016],[d*.19,d<0?-.456:-.39,-.014]],false)
+ }
+ build(pivot,0,0,0,b=>{
+   b.pole(0xcc8344,0,-.2,0,.021,.41)
+   for(let j=0;j<4;j++)b.orb(j%2?ivory:gold,0,-.299-j*.03,0,.036)
+   b.orb(0xff3449,0,-.423,0,.194,.167,.152)
+   b.pole(gold,0,-.571,0,.019,.17)
+   b.shape('ring',gold,0,-.64,0,.068,.071,.09)
+   b.orb(gold,0,-.742,0,.191,.182,.191)
+   b.pole(0xc27b16,0,-.751,0,.201,.017)
+   for(let j=0;j<8;j++)b.orb(0x613314,.074*Math.sin(j*Math.PI/4),-.79,.074*Math.cos(j*Math.PI/4),.029)
+ })
+ return (t,hit,q,still)=>{
+   pivot.rotation.z=hit?-.51*bump(q,1.04,1.32,1.45,2.38):still?0:.12*Math.sin(t*3)
+   bow.rotation.y=.68+(still?0:.19*Math.sin(t*2))
+ }
 }
-export function life(scene){
- const guard=animal(scene,'guard',.582),friend=person(scene,12.86,21),baker=person(scene,20.66,31,1,true)
+
+export function life(scene,models){
+ prepareCast(models)
+ const guard=animal(scene,'guard',.582),friend=welcome(scene)
+ const {caleb:baker,grill}=barbecue(scene)
  const b=new Batch()
  b.pole(0xc45938,.8,.301,25.7,.712,.6).pole(0xd67952,.8,.101,25.7,.796,.174)
  for(let [x,z] of [[-3,32.2],[3.6,29.7]]){
@@ -99,51 +87,96 @@ export function life(scene){
    for(let j=-1;j<=1;j++)b.orb(ivory,x+.14-.043*Math.abs(j),.04,z+.072*j,.053,.02,.06)
  }
  scene.add(b.mesh())
- const bow=build(scene,1.66,.16,26.38,a=>ball(a),.55)
+ const bow=build(scene,1.66,.16,26.38,a=>{
+   for(let k of [-1,1]){
+     a.orb(blue,.129*k,.02,0,.278,.195,.111,0,0,.31*k)
+     a.bar(blue,[0,0,0],[k*.132,-.151,.023],.077)
+   }
+   a.orb(aqua,0,0,0,.126)
+ },.82)
  const button=build(scene,12.52,.766,25.21,a=>a.box(blue,0,0,0,.5,.066,.132).orb(aqua,0,.053,0,.17))
- const robot=build(scene,9.4,0,24,a=>a.pole(navy,0,.126,0,.897,.212).pole(white,0,.226,0,.836,.055).pole(aqua,0,.26,0,.15,.02))
- const mirror=animal(scene,'cat',.64);mirror.position.set(14.48,.124,23.02);mirror.rotation.y=-1.57
- const flapBall=build(scene,.4,.314,21.96,a=>ball(a),1.32)
- const nut=prop('acorn');scene.add(nut)
- const chute=build(scene,-.74,.57,21.89,a=>a.box(tan,0,0,0,1.53,.095,.27,0,0,-.46))
- const print=build(scene,10.47,2.31,14.1,b=>b.orb(aqua,0,0,0,.271).orb(aqua,.12,.13,0,.154).orb(gold,.21,.14,0,.12,.076,.08))
+ const robot=roundVacuum(scene)
+ const mirror=animal(scene,'cat',.64);mirror.position.set(14.21,.059,23.13);mirror.rotation.y=-1.57
  const patch=build(scene,-4,.017,18,b=>b.orb(wood,0,0,0,1.12,.15,.84).orb(tan,0,.06,0,.57,.12,.34))
  const lid=build(scene,13,.072,28,b=>b.pole(0xaabbcc,0,0,0,.46,.062).pole(gold,0,.04,0,.32,.04))
- const snack=build(scene,0,0,0,b=>b.orb(berry,0,0,0,.57,.16,.17).orb(tan,0,-.06,0,.52,.14,.23))
  const music=build(scene,14,.64,24.86,b=>b.pole(leaf,0,0,0,.15,.427).orb(leaf,0,.166,0,.149).orb(leaf,.03,-.191,0,.19).orb(gold,0,.298,0,.052))
- const bedToy=build(scene,4,.24,26,b=>ball(b))
- const petal=build(scene,8.57,1.94,13,b=>b.box(berry,0,0,0,.104,1,.054).shape('bloom',0xff8074,0,-.48,0,.291,.26,.237))
- const dot=build(scene,8.57,.051,13,b=>b.orb(0xff1812,0,0,0,.193,.052,.19))
+ const bedToy=build(scene,4,.24,26,rope)
+ const ribbon=ribbonToy(scene)
  const branch=district(scene)
- let current=-1,elapsed=0
+ // Walk around the hedge on the dry side. Parameterize by travelled distance
+ // to drive a stride of the same length at every frame rate.
+ const lane=[[12.86,21],[15.34,17.52],[18.44,16.59],[19.23,12.63],[19.21,9.43],[22.41,8.61]]
+ const stops=[0]
+ for(let i=1;i<lane.length;i++)stops.push(stops.at(-1)+Math.hypot(lane[i][0]-lane[i-1][0],lane[i][1]-lane[i-1][1]))
+ let current=-1,elapsed=0,path,last
  return {step(g,t,id,q,actor){
-  let {s,lead:p}=g,f=s.flags,day=s.time
+  prepareCast(models,g);let {s,lead:p}=g,f=s.flags,day=s.time
   if(current!==day){current=day;elapsed=t}
-  if(f.trust)guard.position.set(19.18,.051+.107*Math.abs(Math.sin(t*5)),9.46)
-  else guard.position.set(.8,.613+((id==='tiny')?.174*Math.abs(Math.sin(q*7)):0),25.7)
-  guard.rotation.y=f.trust?2.21:3.15;guard.act(t,0,Math.sin(t*2)*.3,f.tiny?.2:0)
-  bow.visible=f.tiny&&!f.bluebow
-  if(id==='tiny'){let n=ease(.7,1.66,q);bow.position.set(.821+n*.84,.872-.71*n+.35*Math.sin(Math.PI*n),25.7+n*.68)}
-  button.visible=!f.cushion
-  friend.rotation.y=Math.PI;friend.arm.rotation.z=.36*Math.sin(t*5)
-  if(f.porch){
-    let a=f.basket?1:f.carry?.76:f.lead?.49:.24
-    friend.position.x=mix(friend.position.x,12.86+a*10,.051)
-    friend.position.z=mix(friend.position.z,21.1-a*13.3,.051)
-    friend.rotation.y=f.basket?-.72:2.31
+  guard.position.set(...(f.trust?[19.18,.035,9.46]:[.8,.614,25.7]))
+  guard.visible=range(p,guard.position)<13||id==='tiny'
+  // One eager pounce, a smaller answering bounce, then turn to the dropped bow.
+  let jump=null
+  if(id==='tiny'){
+    if(q>=.09&&q<.99)jump={u:(q-.09)/.9,height:.262}
+    if(q>=1.32&&q<2.06)jump={u:(q-1.32)/.74,height:.177}
   }
-  baker.rotation.y=3.57;baker.arm.rotation.z=.28*Math.sin(t*4)
-  robot.position.set(id==='robot'?actor[2].x:9.38,.044,id==='robot'?actor[2].z:24)
-  mirror.visible=id==='mirror';mirror.act(t,0,.08,.4*Math.sin(q*3))
-  flapBall.visible=!f.flap||id==='flap'
-  let u=id==='flap'?ease(.28,1.76,q):0
-  flapBall.position.x=.4+1.29*u;flapBall.rotation.z=-4*u
-   nut.visible=!f.flap||id==='flap';nut.position.set(-1.26+u*1.22,.987-.61*u,21.86);nut.scale.setScalar(1.32)
-  patch.visible=!f.dig;lid.visible=!f.lid;lid.rotation.z=.23*Math.sin(t*2)
-  snack.visible=id==='picnic'||f.picnic;snack.position.set(id==='picnic'?4.7+ease(1,2,q):2.46,id==='picnic'?.27:.265,id==='picnic'?32:4)
+  // Turn towards the dropped bow in the air. Keep the stance fixed on landing.
+  const lookBow=id==='tiny'?ease(1.403,1.836,q):Number(!!f.tiny)
+  const turnBow=id==='tiny'?ease(1.4976,1.8824,q):Number(!!f.tiny)
+  guard.rotation.y=f.trust?2.21:3.134-2.023*turnBow
+  guard.act(t,0,-.15+.146*Math.sin(t*2)-.19*lookBow,.04+.372*lookBow,jump)
+  // A loose ribbon sits on the rim until the first landing knocks it off.
+  bow.visible=!!f.flap&&!f.bluebow
+  const n=id==='tiny'?clamp((q-.789)/.661):f.tiny?1:0
+  bow.scale.setScalar(.56+.24*n)
+  bow.position.set(1.071+.589*n,.679-.523*n+.121*Math.sin(Math.PI*n),25.789+.591*n)
+  bow.rotation.set(-1.16*(1-n),1.04-.81*n,Math.PI*2*n)
+  button.visible=!f.cushion
+  const destination=f.basket?stops[5]:f.carry?stops[4]:f.lead?stops[2]:f.porch?stops[1]:0
+  if(path==null||path>destination||t<last||t-last>1)path=destination
+  const moving=path<destination,dt=Math.max(0,t-last||0)
+  if(moving)path=Math.min(destination,path+dt*1.96)
+  last=t
+  let j=Math.max(1,stops.findIndex(a=>a>=path)),[x,z]=lane[j-1],[ex,ez]=lane[j]
+  const along=(path-stops[j-1])/(stops[j]-stops[j-1])
+  friend.position.set(mix(x,ex,along),.039,mix(z,ez,along))
+  let facing=moving?Math.atan2(ex-x,ez-z):f.basket?-1.74:f.porch?2.4:Math.PI
+  if(!id&&!moving&&!f.basket&&range(p,friend.position)<4.85)facing=bearing(friend.position,p)
+  friend.rotation.y+=wrap(facing-friend.rotation.y)*(dt?1-Math.exp(-9*dt):1)
+  let stride=moving?path:null
+  if(id==='wave'||id==='porch'){
+    const u=id==='wave'?0:ease(2.31,4.78,q)
+    friend.position.set(12.86+2.48*u,.038,21-3.48*u)
+    friend.rotation.y=id==='wave'?3.62:1.89;stride=u>0&&u<1?2.68*u:null
+  }
+  if(id==='lead'){
+    const u=ease(.74,4.98,q)
+    friend.position.set(15.39+3.05*u,.038,17.52-.934*u)
+    friend.rotation.y=1.86;stride=u>0&&u<1?3.19*u:null
+  }
+  if(id==='basket'){
+    friend.position.set(22.22,.039,8.44)
+    friend.rotation.y=-1.97;stride=null
+  }
+  friend.visible=id?['basket','lead','wave'].includes(id)||id==='porch'&&q>=2.34:range(p,friend.position)<14
+  const a=actor[p.i],head=models[p.i].meta.head
+  const target={x:p.x+Math.sin(p.yaw)*head[2]*a.scale,y:p.y+head[1]*a.scale,z:p.z+Math.cos(p.yaw)*head[2]*a.scale}
+  friend.act(t,stride,target,dt,id,q,f.basket?ease(stops[5]-.49,stops[5],path):0,g.pref.motion)
+  if(!id&&friend.visible&&!moving&&!p.gait&&!p.flight&&!g.rest&&!a.tumble&&range(p,friend.position)<2.3){
+    a.turn=clamp(wrap(bearing(p,friend.position)-p.yaw),-.73,.73)
+    a.nod=-.24;a.tail=.56
+  }
+  grill.visible=range(p,grillSpot)<20||id==='mud'||id==='awning'
+  baker.visible=id?id==='mud'||id==='awning':range(p,bakerSpot)<14
+  baker.act(t,null,id==='mud'?ease(.31,1.48,q):f.mud&&!f.evening?.78:0,range(p,bakerSpot)<4)
+  robot(id==='robot'?actor.find(a=>a.riding):null,q)
+  mirror.visible=id==='mirror';mirror.act(t,0,.07,-.12);mirror.rotation.z=.15*Math.sin(q*3)
+  patch.visible=!f.dig||id==='dig';lid.visible=!f.lid;lid.rotation.z=.23*Math.sin(t*2)
   music.rotation.z=.26*Math.sin(t*3);music.scale.setScalar(f.pickle?1.15+.16*Math.sin(6*t):1)
-  bedToy.visible=!s.toy;bedToy.position.set(s.bed?2.79:4,s.bed?.39:.239,s.bed?4:26)
-  petal.rotation.z=.37*Math.sin(t*3);dot.visible=day>=2;dot.position.x=8.6+Math.sin(t*3)
+  const spot=s.bed?returnedRope:by.toy
+  bedToy.visible=!s.toy;bedToy.position.set(spot.x,s.bed?.39:.239,spot.z)
+  ribbon(t,id==='prism',q,g.pref.motion)
+
   branch(g,t,id,q,actor)
  }}
 }

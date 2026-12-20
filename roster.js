@@ -19,6 +19,12 @@ export const GROUP=FLOW.intro+crew.length*FLOW.slot, END=GROUP+FLOW.crossing, DU
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export function ease(a,b,t){let u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 export const mix=(a,b,t)=>a+(b-a)*t;
+// Reserve the first and last parts of the stride for takeoff and absorption.
+export const airborne=u=>clamp((u-.24)/.52)
+export function jumpHeight(u){
+ const f=airborne(u)
+ return 4*f*(1-f)
+}
 export const bump=(t,a,b,c,d)=>ease(a,b,t)*(1-ease(c,d,t));
 export const pulse=(t,center,w)=>Math.exp(-(((t-center)/w)**2));
 export function performanceFor(p,time,t=-1,reduce=false){

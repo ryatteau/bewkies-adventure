@@ -1,0 +1,81 @@
+#storybook{--teal:#106456;--ink:#112f3e;--sun:#ffc754;--cream:#fff9e9;--body:clamp(18px,2.4vw,31px);position:fixed;inset:0;background:var(--cream);color:var(--ink);font:750 18px/1.22 Nunito,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.35vh;padding:max(1.7vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(1.7vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));box-sizing:border-box}
+#storybook[hidden]{display:none}
+#storybook *{box-sizing:border-box;touch-action:pan-y}
+#storybook header,#storybook footer,#storybook .portraits,#storybook .lessons{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,20px);flex-wrap:wrap}
+#storybook header{justify-content:space-between;letter-spacing:.055em;color:var(--teal);font-size:clamp(12px,1.8vw,20px);font-weight:950}
+#storybook .spread{display:grid;grid-template-columns:1.11fr 1fr;gap:3vw;align-items:center;overflow:auto;min-height:0;max-width:1760px;width:100%;margin:auto;max-height:100%;height:100%}
+#storybook .art{position:relative;min-height:0;aspect-ratio:1.5;max-height:100%;max-width:100%;justify-self:center;width:100%}
+#storybook .art>img{display:block;width:100%;height:100%;object-fit:contain;border-radius:2vw}
+#storybook .art canvas{width:52%;height:auto;position:absolute;bottom:2%;right:2%;border-radius:18px;background:#fff4dcf7;box-shadow:0 3px 15px #0126}
+#storybook article{text-align:center;display:flex;flex-direction:column;gap:clamp(6px,2vh,28px)}
+#storybook h1{font:bold clamp(24px,3.2vw,60px)/1.06 Georgia,serif;text-wrap:balance}
+#storybook p{font:var(--body)/1.33 Georgia,serif;text-wrap:pretty}
+#storybook .cue{padding:clamp(9px,1.9vh,28px) 10px;background:var(--teal);border-radius:18px;display:grid;gap:6px;color:var(--cream);font-size:clamp(17px,1.95vw,28px)}
+#storybook .cue span{font-size:.89em;color:#ffdc87}
+#storybook button{cursor:pointer;border:2px solid transparent;border-radius:16px;padding:.4em .8em;min-height:45px;font:900 clamp(16px,1.75vw,24px)/1.16 Nunito,sans-serif;color:var(--teal);background:#f5e9c9;white-space:nowrap}
+#storybook button.selected{background:var(--sun);color:var(--ink)}
+#storybook button.selected,#storybook button:focus-visible{border-color:var(--ink);box-shadow:inset 0 0 0 2px white}
+#storybook button:not(.selected):hover{background:#ffe8a3}
+#storybook button.active{border-color:var(--teal)}
+#storybook button.main{min-width:7em}
+#storybook .portraits button{display:grid;justify-items:center;min-width:20%;padding:2px;font-size:clamp(14px,1.48vw,21px)}
+#storybook .portraits img{width:clamp(38px,5.5vw,76px)}
+#storybook .tip{font:900 clamp(16px,2vw,26px) Nunito,sans-serif;color:#963d23}
+#storybook table{border-spacing:0;width:100%;text-align:left;color:var(--ink);font-size:clamp(12px,1.32vw,23px)}
+#storybook td,#storybook th{padding:clamp(4px,1.2vh,14px) .4em}
+#storybook th{background:var(--teal);color:white}
+#storybook td.active{font-weight:1000;color:var(--teal)}
+#storybook th.active{color:var(--sun)}
+#storybook tr:nth-child(odd){background:#f6eacb}
+#storybook.large p{font-size:calc(var(--body) * 1.18)}
+#storybook.large table{font-size:clamp(14px,1.6vw,25px)}
+@media(max-aspect-ratio:1/1){
+ #storybook{--body:clamp(18px,2.65vh,29px);padding-inline:4vw}
+ #storybook .spread{display:flex;flex-direction:column;justify-content:safe center;gap:1.8vh}
+ #storybook article{width:100%;gap:1.4vh}
+ #storybook h1{font-size:clamp(24px,6.6vw,47px)}
+ #storybook .art{max-width:min(100%,63vh);flex:none}
+ #storybook .art>img{border-radius:15px}
+ #storybook.guide .spread{flex-direction:column-reverse}
+ #storybook.guide p{font-size:clamp(16px,2.1vh,24px)}
+ #storybook button{font-size:clamp(15px,3.7vw,22px);padding:.4em .6em}
+ #storybook table{font-size:clamp(12px,3.1vw,19px)}
+ #storybook td,#storybook th{padding:clamp(5px,1vh,10px) .33em}
+ #storybook.friends .art{max-width:min(100%,47vh)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #storybook{--body:clamp(16px,4.25vh,22px);padding:1.45vh max(2vw,env(safe-area-inset-right)) 1.45vh max(2vw,env(safe-area-inset-left))}
+ #storybook .spread{grid-template-columns:1.05fr 1fr;gap:1.85vw}
+ #storybook .cue{font-size:16px;padding:.39em;gap:2px}
+ #storybook h1{font-size:clamp(20px,3vw,30px)}
+ #storybook button{min-height:40px;font-size:15px;padding:.34em .58em}
+ #storybook article{gap:6px}
+ #storybook .portraits img{width:31px}
+ #storybook .portraits button{font-size:13px}
+ #storybook td,#storybook th{padding:.41em .25em}
+ #storybook .art canvas{width:61%}
+ #storybook .art{width:auto;height:auto;max-height:100%}
+ #storybook .art>img{height:100%;max-height:70vh}
+}
+@media(max-height:700px) and (max-aspect-ratio:1/1){
+ #storybook .art{max-width:min(100%,49vh)}
+ #storybook.friends .art{max-width:40vh}
+ #storybook button{min-height:40px}
+ #storybook table{font-size:12px}
+ #storybook td,#storybook th{padding:.29em}
+}
+#storybook .example{display:flex;gap:.5em;align-items:center;justify-content:center;font-size:clamp(20px,3.5vw,42px)}
+#storybook .example>div{display:flex;align-items:center;justify-content:space-between;width:min(68%,12em);height:1.4em;position:relative;padding-inline-start:1.6em}
+#storybook .example i{font-size:.7em;font-style:normal;opacity:.42;transform:rotate(62deg)}
+#storybook .example img{position:absolute;left:0;width:1.38em;background:var(--cream);border-radius:50%}
+#storybook .lesson1 i,#storybook .lesson2 i{opacity:1}
+#storybook .lesson1:not(.still) i,#storybook .lesson2:not(.still) i{animation:pawLight 1.94s ease both 2}
+#storybook .example i:nth-child(2){animation-delay:.32s}
+#storybook .example i:nth-child(3){animation-delay:.64s}
+#storybook .example i:nth-child(4){animation-delay:.96s}
+#storybook .lesson2:not(.still) img{animation:guideWalk 2.55s ease forwards}
+#storybook .lesson2.still img{left:calc(100% - 1.3em)}
+#storybook .lesson0:not(.still) strong:last-child{animation:clueGlow 1.38s ease 2}
+@keyframes guideWalk{to{left:calc(100% - 1.3em)}}
+@keyframes pawLight{0%,80%,100%{opacity:.32}35%{opacity:1;filter:drop-shadow(0 0 4px #cd8400)}}
+@keyframes clueGlow{50%{transform:scale(1.2);filter:drop-shadow(0 0 6px #efad11)}}

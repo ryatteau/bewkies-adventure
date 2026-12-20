@@ -1,5 +1,5 @@
 import {range,bearing,wrap,raining,by} from './trail.js'
-import {stable,route,advance,ground,point,fly,hop,high,clear,nearest} from './routes.js'
+import {stable,route,walkRamp,advance,ground,point,fly,hop,high,clear,nearest,bodyHit} from './routes.js'
 import {clamp,mix} from './roster.js'
 export function group(s){
  let start=stable(s,s,s.pet),j=0
@@ -13,6 +13,7 @@ export function act(p,id,age=0){p.act=id;p.age=age}
 export function follow(g,p,target,dt,stop=.5){
  let d=range(p,target)
  if(p.flight){fly(p,dt,g.s);return}
+ if(p.onRamp){walkRamp(p,Math.PI,1,dt);return}
  if(p.high!=null){
   if(d>4)hop(p,stable(point(p.x+1.1,p.z+.5),g.s,p.i))
   return
@@ -48,14 +49,17 @@ export function friends(g,dt){
     }
   }
   follow(g,f,b,dt,b===f?1:.44)
-  if(f.idle>.48&&range(f,p)>1.2)f.yaw+=wrap(bearing(f,p)-f.yaw)*dt*1.38
+  if(f.idle>.48&&range(f,p)>1.2){
+    let yaw=f.yaw+wrap(bearing(f,p)-f.yaw)*dt*1.38
+    if(!bodyHit(f,s,yaw))f.yaw=yaw
+  }
   reserved.push(f)
  }
  g.collect-=dt
 }
 export function skill(g){
  let p=g.lead,s=g.s
- if(p.flight)return
+ if(p.flight||p.onRamp)return
  let up=nearest(high,p)
  if(p.high!=null){
   let dest=high[p.high+1]
@@ -66,7 +70,7 @@ export function skill(g){
  let a=['zoom','look','bat','sniff'][p.i];act(p,a);g.fx(['pant','climb','tap','snort'][p.i])
  if(p.i===0){
   const cat=g.pack[1]
-  if(range(cat,up)<3&&!cat.flight&&cat.high==null)hop(cat,up)
+  if(range(cat,up)<3&&!cat.flight&&cat.high==null&&!cat.onRamp)hop(cat,up)
   if(range(g.pack[2],p)<2.6){act(g.pack[2],'bat');act(p,'feint')}
   g.zoom=2.5
  }else{g.trail=12;g.face()}

@@ -1,3 +1,5 @@
+import {cyclist} from './cyclist.js'
+import {Sculpt} from './sculpt.js'
 import * as T from './vendor/three.module.min.js';
 import {Batch,at,shade,navy,ivory,berry,pine,gold} from './scenery.js';
 
@@ -11,11 +13,14 @@ function cycle(b,small){
      let [x,y,u,v]=ends;b.bar(c,[x,y,0],[u,v,0],.058)
    }
    b.orb(rubber,-.264,.798,0,.251,.098,.141);
-   b.shape('ring',chrome,-.066,.276,0,.164,.164,.33);
+   b.shape('ring',chrome,-.066,.276,.047,.164,.164,.33);
+   for(let s of [-1,1])b.bar(rubber,[-.473,.28+s*.032,.047],[-.066,.276+s*.082,.047],.009)
+   b.orb(c,.407,.701,0,.067,.071,.069)
  }
  b.bar(chrome,[.471,small?.155:.3,0],[.365,1.041,0],.053);
  b.bar(rubber,[.365,1.041,-.23],[.365,1.041,.23],.045);
- b.orb(small?blue:0x198579,-.111,1.068,0,.361,.611,.35,0,0,-.339);
+ if(!small)return
+ b.orb(blue,-.111,1.068,0,.361,.611,.35,0,0,-.339);
  b.orb(skin,.039,1.453,0,.31,.356,.301).orb(c,.019,1.556,0,.405,.22,.354);
  for(let s of [-1,1]){
   b.bar(skin,[-.05,1.209,.151*s],[.367,1.043,.176*s],.077);
@@ -59,7 +64,11 @@ export function prop(type){
     o.shape('ring',rubber,0,0,0,d,d,auto?1.816:.75);
     if(auto)o.orb(rubber,0,0,0,d*.89,d*.89,.16);
     for(let a=0;a<Math.PI-.02;a+=Math.PI/6)o.box(chrome,0,0,j*.075,d*(auto?.596:.899),.014,.015,0,0,a);
-    o.orb(chrome,0,0,0,d*.28,d*.28,.23);
+    if(type==='bike'){
+      o.orb(chrome,0,0,0,.058,.058,.103)
+      o.shape('ring',chrome,0,0,0,.537,.537,.22)
+      for(let a=0;a<Math.PI;a+=Math.PI/6)o.box(chrome,0,0,0,.533,.006,.006,0,0,a+Math.PI/12)
+    }else o.orb(chrome,0,0,0,d*.28,d*.28,.23);
     wheels.push(mesh(o,(auto?.683:.469)*i,d*.51,j*.401,g))
   }
  }else if(type==='ranger'){
@@ -95,37 +104,26 @@ export function prop(type){
   for(let i of [-1,1])b.orb(navy,.152,.188,.096*i,.037);
  }
  const body=mesh(b,0,0,0,g);
- g.spin=(x,t)=>{
+ const ride=type==='bike'?cyclist(g):null
+ g.spin=(x,t,look)=>{
+   if(ride)ride(x,t,look)
    wheels.forEach(o=>o.rotation.z=-x*(auto?4.68:3.43));
    legs.forEach((o,i)=>o.rotation.z=.88*Math.sin(t*11+i*Math.PI));
    if(type==='ball'){body.rotation.z=-x*3.15;body.position.y=.31+.383*Math.abs(Math.sin(x*2.11))}
  };
  return g;
 }
-export function sleeper(parent){
- const b=new Batch();
- b.orb(0x963c27,0,0,0,1.24,.26,.826);
- b.orb(0xd2976a,.376,.124,.082,.54,.26,.553);
- b.orb(0x337f83,-.083,.15,0,.953,.53,.741);
- for(let i=0;i<5;i++)b.orb(i===4?gold:0x479b99,-.423+i*.151,.161,0,.163,.47+.054*Math.sin(i),.741);
- const blanket=mesh(b,0,0,0,parent);
- return (x,z,t,awake=0)=>{
-   blanket.position.set(x+awake*.121,.201+.041*Math.abs(Math.sin(t*8))*awake,z);
-   blanket.scale.y=1+.053*Math.sin(t*2.3)+.19*awake;blanket.rotation.z=.047*awake
- }
-}
 export function pat(parent){
- let b=new Batch();
- b.bar(0xf0b187,[.086,.07,0],[.617,.777,-.129],.205);
- b.orb(0xf0b187,.102,.094,-.005,.232,.229,.213);
- b.orb(0x357370,.439,.494,-.072,.361,.227,.354,0,0,-.658);
- b.bar(0x428585,[.415,.456,-.068],[1.619,1.802,-.32],.333);
- b.orb(0xe9a477,0,.04,0,.421,.143,.318,0,0,.21);
- for(let j=0;j<4;j++){
-   let z=(j-1.5)*.069;
-   b.bar(0xf4b68b,[-.076,.037,z],[-.292,-.042,z],.069);
-   b.orb(0xefac87,-.284,-.044,z,.084,.082,.075);
+ const b=new Sculpt(),skin=0xe8ac83
+ b.skin([[.065,.09,.095,0,.089],[.145,.096,.1,-.004,.161],[.334,.118,.103,-.039,.304],[.672,.145,.13,-.1,.545]],skin)
+ b.skin([[.396,.174,.148,-.059,.376],[.493,.182,.169,-.073,.443],[.565,.177,.158,-.088,.511],[.763,.165,.161,-.127,.654],[1.83,.231,.197,-.32,1.61]],(u,v,k)=>k===1?0x30635e:0x397f79)
+ b.bead(.016,.064,0,.174,.078,.143,skin,20)
+ for(let i=0;i<4;i++){
+   const z=(i-1.5)*.064,x=-.282+Math.abs(i-1.43)*.027
+   b.stroke([[-.056,.061,z],[-.167,.036,z],[x+.041,-.009,z*1.04],[x,-.038,z*1.05]],.034,skin,10)
+   b.bead(x,-.038,z*1.05,.033,.033,.032,skin)
+   b.bead(x,-.016,z*1.05,.023,.012,.019,0xf4c09a)
  }
- b.orb(0xf4b58a,.038,.008,.145,.213,.103,.123);
- return mesh(b,0,0,0,parent);
+ b.stroke([[.118,.055,.06],[.065,.027,.128],[-.052,-.016,.174]],.046,skin)
+ return b.attach(parent)
 }

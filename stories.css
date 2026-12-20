@@ -1,0 +1,47 @@
+#firstHome[hidden]{display:none}
+#firstHome,#shade.shelf{
+ position:fixed;inset:0;display:grid;place-items:center;padding:2.5vmin;
+ background:linear-gradient(#082e38a3,#082e38dc),url(assets/book/friends.webp) center/cover;
+ font:900 clamp(16px,2.4vmin,22px)/1.25 Nunito,sans-serif;color:#103b42;text-align:center
+}
+#firstHome *,#shade.shelf *{touch-action:pan-y;box-sizing:border-box}
+#firstHome.big,.large #shade.shelf{font-size:clamp(18px,2.8vmin,26px)}
+#firstHome .storyHome,#shade.shelf #card{
+ margin:0;background:#fff2cf;border:5px solid #fff9e4;box-shadow:0 8px #ce8650,0 18px 42px #082b3455;
+ border-radius:2em;width:min(95vw,45em);max-height:92dvh;overflow:auto;padding:1.3em
+}
+.storyHome small{color:#ac4b26;text-transform:uppercase;letter-spacing:.14em;font:1000 .78em Nunito}
+.storyHome h1,#shade.shelf h1{font:normal clamp(30px,6vmin,58px)/1.06 Lilita;margin:.12em 0 .48em}
+.storyHome nav,#shade.shelf nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.95em .72em;margin:0 0 .45em}
+.storyHome button,#shade.shelf button{
+ position:relative;font:900 1em/1.14 Nunito,sans-serif;border:2px solid #fff9de;min-height:46px;
+ color:#fff9df;background:#15565a;border-radius:1.24em;box-shadow:0 4px #0b363e;cursor:pointer;
+ padding:.58em .18em;scroll-margin:10px
+}
+.storyHome button.selected,#shade.shelf button.selected{
+ outline:3px solid #153f44;outline-offset:1px;background:#ffcd59;color:#30251b;box-shadow:0 6px #a95628
+}
+.storyHome button:hover{filter:brightness(1.08)}
+.storyHome button.storyCover,#shade.shelf button.storyCover{grid-column:span 2;overflow:hidden;padding:0 0 .66em}
+.storyCover img{display:block;border-radius:0;width:100%;height:clamp(100px,30dvh,285px);object-fit:cover;object-position:50% 54%}
+.storyCover b{position:absolute;top:.44em;left:.44em;background:#103b42;color:#fff2c3;border:2px solid ivory;border-radius:50%;display:grid;place-items:center;width:1.75em;height:1.75em;font:normal 1.26em Lilita}
+.storyCover strong{display:block;font:normal 1.38em/1.1 Lilita;margin:.38em .1em .24em}
+.storyCover span{display:inline-block;border-radius:2em;background:#fff5da;color:#103c42;padding:.34em .97em;font-size:.93em}
+.storyCover.selected span{background:#103c42;color:white}
+button[data-pic]::before{content:attr(data-pic);font:1.26em "Segoe UI Emoji",sans-serif;vertical-align:middle;margin-right:.3em}
+.storyHome .controls,.storyHome .personal{margin:.8em auto 0;font-size:.85em}
+.storyHome .personal:empty,.storyHome .controls:empty{display:none}
+@media(max-width:660px){
+ #firstHome .storyHome,#shade.shelf #card{padding:1.15em .78em}
+ .storyHome button:not(.storyCover){grid-column:span 2}
+ .storyCover img{height:clamp(108px,32vw,178px)}
+ .storyCover strong{font-size:1.24em;min-height:2.25em;display:grid;place-items:center}
+ .storyCover span{font-size:.86em}
+}
+@media(max-height:500px){
+ #firstHome .storyHome,#shade.shelf #card{padding:.65em .9em}
+ .storyHome small,.storyHome .controls,.storyHome .padGuide{display:none}
+ .storyHome h1,#shade.shelf h1{font-size:1.55em;margin:0 0 .3em}
+ .storyCover img{height:24dvh}
+ .storyCover strong{font-size:1.1em}
+}

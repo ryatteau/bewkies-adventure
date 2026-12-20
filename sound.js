@@ -26,7 +26,22 @@ export function band(ctx){
    function pluck(f,vol=.058,delay=0){
      note(f,.59,vol,delay,f*.998,'triangle');note(f*2.001,.27,vol*.64,delay+.006);note(f*3.004,.16,vol*.4,delay+.001)
    }
-   if(key==='music'){
+   if(key==='regatta'){
+     // A quiet count-in, a bouncing bass and a short resolving fanfare.
+     if(beat<8){
+       if(!(beat%2))pluck(beat===6?784:392,.074)
+     }else if(beat<29){
+       const j=beat-8,bass=[196,165,131,147,196,147][j>>2]
+       if(j%2===0){pluck(bass,.068);note(161,.132,.055,0,72)}
+       const lead=[392,494,587,784,659,494,392,494,523,659,784,988,880,740,587,740,784,988,1175,988,880]
+       pluck(lead[j],.054)
+       if(j%4===2)note(1620,.139,.088,0,901,'noise')
+       if(j%2)note(5340,.076,.047,0,3610,'noise')
+     }else if([29,31,33,34,36].includes(beat)){
+       pluck(({29:784,31:587,33:659,34:740,36:784})[beat],.067)
+       if(beat===36){pluck(196);pluck(392)}
+     }
+   }else if(key==='music'){
      const chord=[[196,293.66,392,493.88,587,784],[165,247,330,392,494,659],[131,196,262,330,392,523],[147,220,294,370,440,587]][(beat>>3)%4];
      if(beat%4===0)pluck(chord[0],.058);
      if(beat%8!==7)pluck(chord[[2,4,3,5,1,3,4,5][beat%8]],.032);

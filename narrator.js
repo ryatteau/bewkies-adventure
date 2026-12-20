@@ -1,49 +1,26 @@
-// Only speak through a voice reported as local by this browser.
 import {lines} from './lines.js'
-export function storyteller(){
- let synth, voice, current, pending, expires
+// No network probes for missing recordings. Each new cue owns its own element
+// so a stale media event can never start or stop a later performance.
+export function storyteller(catalog=lines,make=()=>new Audio(),now=()=>performance.now()){
+ let clip=null,last='',at=-Infinity,playing=false
  function pause(){
-   pending = null
-   if(current){
-     current = null
-     try { synth.cancel() } catch {}
-   }
+   const old=clip
+   clip=null;playing=false
+   if(old){old.onended=old.onerror=null;old.pause()}
  }
- function play(id){
-   pause()
-   if(!synth || !lines[id] || document.hidden) return
-   if(!voice){
-     pending = id
-     expires = performance.now()+3000
-     return
-   }
-   try {
-     let cue = new SpeechSynthesisUtterance(lines[id])
-     cue.voice = voice
-     cue.lang = voice.lang
-     cue.volume = .91
-     cue.rate = .92
-     cue.onend = cue.onerror = () => { if (cue===current) current=null }
-     current = cue
-     synth.speak(cue)
-   } catch { current = null }
+ function play(id,repeat=false){
+   if(!id){pause();return false}
+   const cue=catalog[id]
+   if(id===last&&now()-at<(repeat?450:4500))return false
+   pause();last=id;at=now()
+   if(!cue?.approved)return true
+   try{
+     const a=clip=make()
+     a.onended=a.onerror=()=>{if(clip===a)pause()}
+     a.volume=.91;a.src='./'+cue.file
+     Promise.resolve(a.play()).then(()=>{if(clip===a)playing=true;else a.pause()},()=>{if(clip===a)pause()})
+   }catch{pause()}
+   return true
  }
- function refresh(){
-   try {
-     const options=synth.getVoices().filter(v=>v.localService && /^en([-_]|$)/i.test(v.lang))
-     voice=options.find(v=>v.default) || options.find(v=>/^en[-_]US$/i.test(v.lang)) || options[0]
-     if(voice && pending && performance.now()<expires) play(pending)
-   } catch { voice = null }
- }
- try {
-   synth=window.speechSynthesis
-   if(synth && window.SpeechSynthesisUtterance){
-     synth.addEventListener('voiceschanged',refresh)
-     refresh()
-     window.addEventListener('pagehide',pause)
-     window.addEventListener('blur',pause)
-     document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()})
-   }
- } catch { synth=null }
- return {pause,play}
+ return {pause,play,get active(){return playing}}
 }

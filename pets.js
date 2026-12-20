@@ -125,6 +125,9 @@ export async function buildPet(entry,index){
  g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(A,3,true));
  g.setAttribute('part',new T.BufferAttribute(M,1));g.setAttribute('pigment',new T.BufferAttribute(K,4,true));
  g.setIndex(new T.BufferAttribute(new Uint32Array(buf,2048+16*m,meta.idx),1));
+ return instantiate(entry,index,meta,g)
+}
+function instantiate(entry,index,meta,g){
  const uniforms={headR:u(new T.Matrix3()),head:u(new T.Vector3(...meta.head)),eyeA:u(new T.Vector3(...meta.eyes[0])),eyeB:u(new T.Vector3(...meta.eyes[1])),brow:u(entry.ears),lifts:u(new T.Vector2()),kind:u(index)};
  for(let x of ['blink','breath','fold','tail','bow','reach','stride','tip'])uniforms[x]=u(0);
  const base={uniforms,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,toneMapped:false};
@@ -144,7 +147,7 @@ export async function buildPet(entry,index){
    uniforms.lifts.value.set(r.frontL,r.frontR);
  }
  pose(performanceFor(entry,0,-1,true));
- return {entry,meta,actor,pose,skin,strands};
+ return {entry,meta,actor,pose,skin,strands,copy:()=>instantiate(entry,index,meta,g)};
 }
 export function makeStage(){
  // Planks cut from one disk with growth rings, individual seams, bevel and rolled brass bands.
