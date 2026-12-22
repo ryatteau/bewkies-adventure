@@ -134,6 +134,7 @@ function showMenu(){
  switch(m){
  case 'title':
   heading('Choose a story','Bewkie’s Adventures')
+  {const link=document.createElement('a');link.href='./progress/';link.textContent='Back up or restore progress';card.append(link)}
   stories.forEach((story,i)=>{
    const local=story.id==='rescue2'
    const button=btn(story.name,local?playTrail:()=>visitStory(story.id))

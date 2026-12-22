@@ -67,6 +67,6 @@ try{
  }
  view.w.ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();g.save();input.blur();cancelAnimationFrame(raf);loading.textContent='Resting for a moment…';loading.style.display='grid'})
  view.w.ren.domElement.addEventListener('webglcontextrestored',()=>location.reload())
- addEventListener('pagehide',()=>{if(!g.openingRescue)g.save()})
+ addEventListener('pagehide',()=>{if(!g.openingRescue&&(g.mode!=='title'||g.s.started))g.save()})
  loading.style.display='none';frame(performance.now())
 }catch(e){fail(e)}

@@ -65,7 +65,7 @@ const valid=(k,v)=>v?.version===1&&Object.keys(v).every(field=>Object.hasOwn(k==
  items(v.earned)&&items(v.placed)&&v.placed.every(id=>v.earned.includes(id)&&prizes[id][1]==='decor')&&
  Array.isArray(v.equipment)&&v.equipment.length===4&&v.equipment.every(list=>items(list)&&list.every(id=>v.earned.includes(id)&&['collar','ear','medal','pick'].includes(prizes[id][1])))&&
  (v.toy===''||v.earned.includes(v.toy)&&prizes[v.toy][1]==='toy'))
-function decode(k,s){try{let v=JSON.parse(s);if(k===key&&v&&v.moviePatch===undefined)v.moviePatch=false;return valid(k,v)?v:null}catch{return null}}
+export function decode(k,s){try{let v=JSON.parse(s);if(k===key&&v&&v.moviePatch===undefined)v.moviePatch=false;return valid(k,v)?v:null}catch{return null}}
 export const pagesWon=s=>s.index===steps.length?8:steps[s.index].ch
 export const homeProps=[...[-4,4].map(x=>({x,z:-27.46,w:2,d:.74,h:1.55})), {x:-4,z:-20.2,w:2,d:1.1,h:1.5},{x:4,z:-20.2,w:2,d:1,h:1.5},{x:0,z:-16.2,w:12,d:3.8,h:4}]
 export const homeSpots=[['dress','Dress up',-4,-21.2],['toys','Play fetch',4,-21.2],['hunt','Gold Ring Chase',-4,-26],['books','Storybooks',4,-26],['cuddle','Pet a friend',0,-20]]

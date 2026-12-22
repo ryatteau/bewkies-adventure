@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keep your progress · Bewkie’s Adventures</title>
+<style>
+@font-face{font-family:Nunito;src:url(../vendor/Nunito.ttf)}
+body{background:linear-gradient(#10384488,#103844ee),url(../assets/book/friends.webp) center/cover fixed;min-height:100svh;margin:0;display:grid;place-items:center;color:#123844;font:700 1.1rem/1.4 Nunito,sans-serif}
+main{margin:1rem;padding:clamp(1rem,5vw,2.5rem);max-width:29rem;background:#fff5dc;border-radius:2rem;box-shadow:0 7px #ce8650}
+h1{line-height:1.1;margin:.5rem 0}button:not([hidden]),label{display:inline-block;padding:.7rem 1rem;border:0;border-radius:1.5rem;background:#ffc453;color:inherit;font:900 1rem Nunito,sans-serif;cursor:pointer}input{position:absolute;opacity:0;width:1px}input:focus+label{outline:3px solid teal}a{color:#124e64}#status{color:#803412}
+</style>
+<main><a href="../">← Choose a story</a>
+<h1>Keep your progress</h1>
+<p>On the device and browser you played on, close other game tabs and save one file for both adventures. Your progress stays here too.</p>
+<button id="save">Save a copy</button>
+<p>At the new address, open this page before playing. Choose your saved file to continue. Existing saves are protected.</p>
+<input id="file" type="file" accept=".json,application/json"><label for="file">Choose a saved file</label>
+<p id="status" role="status"></p><button hidden id="apply" style="display:none">Restore progress</button>
+</main>
+<script type="module">
+import {collect,inspect,describe,restore} from './save.js'
+const status=document.querySelector('#status'),apply=document.querySelector('#apply'),file=document.querySelector('#file')
+let text
+document.querySelector('#save').onclick=()=>{
+ try{
+  const data=collect(localStorage),a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+  a.download='Bewkie-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  status.textContent='Check Downloads for your copy of '+describe(inspect(data))+'.'
+ }catch(e){status.textContent=e.message}
+}
+file.onchange=async()=>{
+ apply.style.display='none'
+ try{
+  const f=file.files[0]
+  if(!f||f.size>1000000)throw Error('Choose a Bewkie save file.')
+  text=await f.text()
+  status.textContent='Ready to restore '+describe(inspect(text))+'.'
+  apply.hidden=false;apply.style.display='inline-block'
+ }catch{status.textContent='Could not read this file. Choose a Bewkie save file.'}
+}
+apply.onclick=()=>{
+ try{
+  status.textContent='Restored '+restore(localStorage,text)+'. Choose a story to continue.'
+  apply.style.display='none'
+ }catch(e){status.textContent=e.message}
+}
+</script></html>

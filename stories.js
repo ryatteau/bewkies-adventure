@@ -31,7 +31,7 @@ export function cover(button,i,started){
 export function firstHome(g,input,options){
  const root=document.createElement('main')
  root.id='firstHome';root.hidden=true
- root.innerHTML='<section class="storyHome"><small>Bewkie’s Adventures</small><h1>Choose a story</h1><nav></nav><div class="controls"></div><div class="personal"></div></section>'
+ root.innerHTML='<section class="storyHome"><small>Bewkie’s Adventures</small><h1>Choose a story</h1><nav></nav><div class="controls"></div><div class="personal"><a href="./progress/">Back up or restore progress</a></div></section>'
  document.body.append(root)
  const nav=root.querySelector('nav')
  let last=-1,focus=-1
