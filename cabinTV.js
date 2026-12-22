@@ -63,7 +63,7 @@ export function movieNight(g,hud,clear,action){
  }
  function tune(i){
    stop();click()
-   index=(i+3)%3
+   index=(i+channels.length)%channels.length
    showUntil=g.t+1.7
    const channel=channels[index]
    if(!channel.available){state='soon';return}
@@ -102,7 +102,7 @@ export function movieNight(g,hud,clear,action){
    if(a==='upOff')rise()
    else if(a==='back')state==='choices'?rise():choices()
    else if(a==='left'||a==='right'){
-     const i=(index+(a==='left'?2:1))%3
+     const i=(index+(a==='left'?-1:1)+channels.length)%channels.length
      if(state==='choices'){index=i;click()}
      else tune(i)
    }else if(a==='ok'){
@@ -157,9 +157,9 @@ export function movieNight(g,hud,clear,action){
    }else if(state==='choices'){
      text('Movie night',480,93,72)
      channels.forEach(({icon},i)=>{
-       const x=186+i*294,active=index===i
+       const pitch=880/channels.length,x=40+(i+.5)*pitch,active=index===i
        ctx.fillStyle=active?'#ffca53':'#fffae6'
-       ctx.beginPath();ctx.roundRect(x-126,137,252,250,45);ctx.fill()
+       ctx.beginPath();ctx.roundRect(x-pitch/2+10,137,pitch-20,250,39);ctx.fill()
        text(icon,x,311,120,'#184861','"Segoe UI Emoji", sans-serif')
        text(i+1,x,366,46,'#103942')
      })
