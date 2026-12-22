@@ -1,3 +1,5 @@
+import {outdoors} from './outdoors.js'
+import {resolution,spring,notice,passingCloud,yards} from './ramble.js'
 import {swallowtail} from './swallowtail.js'
 import {rallyView} from './coinView.js'
 import {parked} from './roadster.js'
@@ -41,6 +43,7 @@ export async function load(){
    let a=v(x,y,z).project(cam);return {x:(1+a.x)*.5,y:(1-a.y)*.5,front:a.z<1&&a.z>0}
  }
  const toyCar=parked(sc),butterfly=swallowtail(sc)
+ const wildlife=outdoors(sc,yards),quality=resolution()
  let drawCrossing,drive
  function draw(ctx,g,dt=1/60){
    if(g.rally){
@@ -69,7 +72,10 @@ export async function load(){
      w.paint(ctx,{x:W*(portrait?.5:.705),y:H*(mode==='crew'?.665:portrait?.637:.804),unit:Math.min(H*(portrait?.357:mode==='crew'?.474:.563),W*(portrait?.57:.309)),pitch:.13,t,i,stage:true,reduce:opt.motion,orbit:g.orbit+(opt.motion?0:mode==='crew'?g.age*.44:.16*Math.sin(.8*t))})
      last=mode;return
    }
-   let low=opt.low,day=s.time,rain=g.weather
+   let low=opt.low,day=s.time,rain=Math.max(g.weather,opt.motion||day===3||id?0:passingCloud(t))
+   const mobile=Math.min(innerWidth,innerHeight)<600||matchMedia('(pointer:coarse)').matches
+   const factor=quality(dt,mobile)
+   wildlife(!id&&!g.crossing&&!g.huntHome,p,t,s.stars,opt.motion,low,rain,ground,W/H)
    let k=dt>0?1-Math.exp(-dt*1.72):1
    function tint(c,dayColors,rainColor){
     let dest=new T.Color(dayColors[day]);if(rainColor)dest.lerp(new T.Color(rainColor),rain)
@@ -170,7 +176,7 @@ export async function load(){
      const side=dir<0?.89:portrait?1.16:2.61,front=dir<0?3.34:portrait?3.23:2.61
      shot=[[swing.x+side,1.20,swing.z+dir*front],[swing.x,.865,swing.z+.125*dir],portrait?83:51]
    }
-   tire.update(g,nut,red);anim.step(g,t,id,ft,actor)
+   tire.update(g,nut,red);anim.step(g,t,id,ft,actor,rain)
    spin.visible=red.visible&&!s.flags.carry;spin.position.x=red.position.x;spin.position.z=red.position.z
    spin.material.opacity=.68/(1+Math.max(0,red.position.y-.27)*3)
    toy.visible=!!s.toy&&!shot&&!(s.flags.carry&&!s.flags.basket&&p.i===0)
@@ -199,6 +205,7 @@ export async function load(){
       // The stock depth pass only knows the standing mesh.
       pet.skin.castShadow=!a.tumble;ren.shadowMap.needsUpdate=true
     }
+    if(!shot&&!id&&!opt.motion&&!g.contact&&!g.rest&&!g.hint&&g.pack[i].age>1.5)notice(a,actor,yards,s.stars,t,i)
     trot(pet,t,a)
     if(toy.visible&&i===p.i||s.flags.carry&&!s.flags.basket&&i===0&&(!shot||id==='carry'&&ft>=1.21)){
      const head=v(...pet.meta.head),q=v(0,-.14,[.244,.22,.22,.32][i]).applyMatrix3(pet.skin.material.uniforms.headR.value).add(head)
@@ -237,13 +244,14 @@ export async function load(){
    let snap=last!==(id||'walk')||selected!==p.i||g.resetCamera&&!opt.motion||!!shot||!dt
    // The boom is solved from the requested orbit exactly once. Re-solving from
    // the smoothed point alternated between the hedge and the overhead boards.
-   let lerp=snap?1:1-Math.exp(-dt*(opt.motion?7:11))
-   camPos.lerp(camEnd,lerp);aim.lerp(look,lerp);g.resetCamera=false
+   let lerp=snap?1:opt.motion?1-Math.exp(-dt*7):spring(dt,camPos.distanceTo(anchor),camEnd.distanceTo(anchor))
+   camPos.lerp(camEnd,lerp);aim.lerp(look,snap?1:1-Math.exp(-dt*(opt.motion?7:12)));g.resetCamera=false
    cam.position.copy(camPos);cam.lookAt(aim);cam.aspect=W/H;cam.fov=shot?(shot[2]||46):58;cam.updateProjectionMatrix()
    if(!shot)for(let [i,pet] of models.entries()){
      if(i!==p.i&&vec(actor[i]).distanceTo(camPos)<1.52)pet.actor.visible=false
    }
-   let w2=Math.round(W*(low?.68:1)),h2=Math.round(H*(low?.68:1))
+   const scale=Math.min(low?.68:1,mobile?Math.sqrt(850000/(W*H)):1)*factor
+   let w2=Math.max(1,Math.round(W*scale)),h2=Math.max(1,Math.round(H*scale))
    if(ren.domElement.width!==w2||ren.domElement.height!==h2)ren.setSize(w2,h2,false)
    ren.render(sc,cam)
    if(w.errors.length)throw Error(w.errors[0])

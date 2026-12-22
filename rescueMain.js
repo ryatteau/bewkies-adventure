@@ -1,3 +1,4 @@
+import {clue,hollow} from './ramble.js'
 import {arcade} from './doghouse.js'
 import {nearRocks,stackName} from './rockStack.js'
 import {rockPlay} from './rockPlay.js'
@@ -243,7 +244,7 @@ function showMenu(){
   back(m==='starter'&&!g.home?()=>panel('title'):close)
   break
  case 'map':
-  heading('Picture map',g.home?'Home garden':'Fern Hollow')
+  heading('Picture map',g.home?'Home garden':clue(g.s,hollow))
   pictureMap(g,box,btn,close)
   line('Blue dot · You     Gold ring · Clue     🔒 · Across the bridge')
   back()

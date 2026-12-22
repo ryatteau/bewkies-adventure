@@ -53,7 +53,7 @@ function base(scene){
  }
  for(let j=0;j<13;j++)b.box(j%2?0xcdab88:0xe1bf99,0,.006,2.38+j*.497,1.77,.04,.463)
  scene.add(b.mesh(turf))
- const sky=new Batch()
+ const sky=new Batch(),clouds=new Batch()
  for(let j=0;j<63;j++){
    let a=j*2.4,d=42+r()*19,x=13+Math.sin(a)*d,z=14+Math.cos(a)*d
    // The backdrop's shrubs and hills must stay beyond the garage corner.
@@ -62,9 +62,11 @@ function base(scene){
      x=13+Math.sin(a)*d;z=14+Math.cos(a)*d
    }
    sky.orb([0x557970,0x719588,0x7295a1][j%3],x,-3,z,17+r()*18,14+r()*13,23)
-   for(let n=0;n<3;n++)sky.orb(ivory,x+n*3,11+Math.sin(j)*3+n%2,z,10,3.3,5)
+   for(let n=0;n<3;n++)clouds.orb(ivory,x+n*3,11+Math.sin(j)*3+n%2,z,10,3.3,5)
    for(let i=0;i<3;i++)sky.shape('leaf',[0x50825a,0x316556,0x649354][i],13+(x-13)*.76,1.48+i,14+(z-14)*.76,7,6,6)
  }
+ const drift=clouds.mesh()
+ drift.castShadow=false;scene.add(drift)
  let m=sky.mesh();m.castShadow=false;scene.add(m)
  const env=new T.Mesh(new T.SphereGeometry(88,30,16),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:{high:{value:new T.Color(0x6fc5ec)},low:{value:new T.Color(0xffeed0)}},
@@ -72,7 +74,7 @@ function base(scene){
   fragmentShader:'varying float h;uniform vec3 high,low;void main(){gl_FragColor=vec4(mix(low,high,smoothstep(-.16,.56,h)),1.);\n#include <colorspace_fragment>\n}'
  }))
  at(env,12,0,12,scene);env.renderOrder=-20
- return {high:env.material.uniforms.high.value,low:env.material.uniforms.low.value}
+ return {drift,high:env.material.uniforms.high.value,low:env.material.uniforms.low.value}
 }
 function rail(b,x,z,w,d,h){
  let along=w<d,len=Math.max(w,d),n=Math.ceil(len/.29)
@@ -252,7 +254,7 @@ export function environment(scene){
   Object.assign(sh.uniforms,{foot,wind})
   sh.vertexShader='uniform vec3 foot;uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
   vec3 transformed = vec3(position); vec3 dp = instanceMatrix[3].xyz-foot;
-  transformed.x += position.y*(.14*sin(wind+dp.z*3.)+.94*(1.-smoothstep(.18,.72,length(dp.xz))));`)
+  transformed.x += position.y*(.14*sin(wind+instanceMatrix[3].z*3.+instanceMatrix[3].x*.74)+.94*(1.-smoothstep(.18,.72,length(dp.xz))));`)
  }
  const blade=new T.BufferGeometry()
  blade.setAttribute('position',new T.Float32BufferAttribute([-.14,0,0,.14,0,0,.27,1,0],3));blade.computeVertexNormals()
@@ -261,7 +263,7 @@ export function environment(scene){
  let cell=''
  function stream(p,low,t){
   let id=Math.floor(p.x/4)+','+Math.floor(p.z/4)+low
-  foot.value.set(p.x,p.y,p.z);wind.value=t*1.9
+  foot.value.set(p.x,p.y,p.z);wind.value=t*1.9+.56*Math.sin(t*.61)
   if(cell===id)return
   cell=id
   let r=seedRandom(601),n=0
@@ -326,7 +328,9 @@ export function environment(scene){
      m.position.y=g.scene===w.gate?.78*(1-Math.cos(m.rotation.x)):0
      m.position.z=w.z-.60*Math.sin(m.rotation.x)
    }
-   stream(p,g.pref.low,t)
+   const breeze=g.pref.motion?0:t
+   sky.drift.rotation.y=breeze*.006
+   stream(p,g.pref.low,breeze)
    let cx=Math.floor(p.x/8),cz=Math.floor(p.z/8),size=g.pref.low?1:2,added=0
    for(let [k,m] of cells)if(Math.abs(m.userData.x-cx)>size||Math.abs(m.userData.z-cz)>size){m.removeFromParent();m.geometry.dispose();cells.delete(k)}
    for(let x=cx-size;x<=cx+size&&added<2;x++)for(let z=cz-size;z<=cz+size&&added<2;z++){

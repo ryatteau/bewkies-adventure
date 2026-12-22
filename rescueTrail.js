@@ -1,3 +1,4 @@
+import {discover,hollow} from './ramble.js'
 import {Rapids,course} from './rapids.js'
 import {GardenFetch} from './gardenFetch.js'
 import {clamp,mix,ease,jumpHeight,airborne} from './roster.js'
@@ -62,14 +63,15 @@ export function riverRecords(json){
     r.runs>0&&r.perfect<=r.runs&&r.ms>0&&r.streak<=r.gates&&r.gates<=Math.min(26,16+i*2)))throw Error('Invalid canoe records')
  return rows
 }
-const fresh=()=>({version:1,index:0,x:0,z:1,pet:0,moviePatch:false,started:false,pending:-1,finds:[],low:false,less:false,quiet:false,guide:true,large:false,swap:false})
+const fresh=()=>({version:1,stars:0,index:0,x:0,z:1,pet:0,moviePatch:false,started:false,pending:-1,finds:[],low:false,less:false,quiet:false,guide:true,large:false,swap:false})
 const base=()=>({version:1,earned:[],equipment:[[],[],[],[]],placed:[],toy:''})
 const items=a=>Array.isArray(a)&&a.every(k=>Object.hasOwn(prizes,k))
 const valid=(k,v)=>v?.version===1&&Object.keys(v).every(field=>Object.hasOwn(k===key?fresh():base(),field))&&(k===key?
  Number.isInteger(v.index)&&v.index>=0&&v.index<=steps.length&&Math.abs(v.x)<=12&&Number.isFinite(v.x)&&v.z>=0&&v.z<=68&&Number.isFinite(v.z)&&pets[v.pet]!==undefined&&Number.isInteger(v.pet)&&Number.isInteger(v.pending)&&v.pending>=-1&&v.pending<=8&&
  (v.pending===-1||v.pending===pagesWon(v)&&(!v.index||steps[v.index-1].ch<v.pending))&&
  items(v.finds)&&v.finds.every(id=>finds.some(f=>f[0]===id))&&
- Object.keys(fresh()).every(field=>typeof v[field]===typeof fresh()[field]):
+ (v.stars===undefined||Number.isInteger(v.stars)&&v.stars>=0&&v.stars<16)&&
+ Object.keys(fresh()).every(field=>field==='stars'||typeof v[field]===typeof fresh()[field]):
  items(v.earned)&&items(v.placed)&&v.placed.every(id=>v.earned.includes(id)&&prizes[id][1]==='decor')&&
  Array.isArray(v.equipment)&&v.equipment.length===4&&v.equipment.every(list=>items(list)&&list.every(id=>v.earned.includes(id)&&['collar','ear','medal','pick'].includes(prizes[id][1])))&&
  (v.toy===''||v.earned.includes(v.toy)&&prizes[v.toy][1]==='toy'))
@@ -415,6 +417,10 @@ export class Rescue{
      }
      if(u>=1)this.finishAction()
      return
+   }
+   if(!this.home&&!this.rocks&&!this.river&&!this.cabin&&!this.fetching){
+     const prize=discover(this.s,p,hollow)
+     if(prize){this.save();this.sound('gift');this.note(prize,3)}
    }
    if(!this.ready&&!this.find)this.lookFree=false
    else if(look||vertical)this.lookFree=true

@@ -5,6 +5,7 @@ const list=(v,fn)=>Array.isArray(v)&&v.length<120&&v.every(fn)
 export function valid(s){
  if(!s||s.version!==1||!int(s.pet,3)||!int(s.time,3)||!int(s.landmark,11)||typeof s.started!=='boolean'||!int(s.assistance,999999))return false
  if(!Number.isFinite(s.x)||!Number.isFinite(s.z)||Math.abs(s.x)>45||Math.abs(s.z)>45||!list(s.safe,Number.isFinite)||s.safe.length!==2||!list(s.parts,i=>int(i,4))||s.parts.length!==3)return false
+ if(s.stars!==undefined&&!int(s.stars,15))return false
  if(!s.flags||Array.isArray(s.flags)||typeof s.flags!=='object'||Object.keys(s.flags).some(k=>!Object.hasOwn(by,k)||s.flags[k]!==true||by[k].need.some(n=>!s.flags[n])))return false
  if('huntRun' in s){
   const r=s.huntRun

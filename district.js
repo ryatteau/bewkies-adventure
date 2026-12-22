@@ -380,7 +380,7 @@ export function district(sc,raccoons){
      stem(b,x,0,z,.5+.08*Math.cos(j),.054*Math.sin(j),0,.132,[0xff87a0,ivory,gold][j%3],1.57+j*.39,1)
    }
  })
- return (g,t,id,q,cast)=>{
+ return (g,t,id,q,cast,rainStrength=g.weather)=>{
   let {s,lead:p}=g,f=s.flags,day=s.time
   const active=day>=2
   const garden=gardenBeat(id==='turn'?q:f.turn?7:0)
@@ -558,9 +558,9 @@ export function district(sc,raccoons){
     a.visible=!!w&&t-w.t<30
     if(a.visible){let x=w.x+.14*(w.side?1:-1);a.position.set(x,.062,w.z);a.rotation.y=w.a}
   }
-  rainMesh.visible=g.weather>.035
+  rainMesh.visible=!g.pref.motion&&rainStrength>.035
   if(rainMesh.visible){
-    let n=Math.floor(300*g.weather*(g.pref.low?.41:1));cloud.setDrawRange(0,n*2)
+    let n=Math.floor(300*rainStrength*(g.pref.low?.41:1));cloud.setDrawRange(0,n*2)
     for(let j=0;j<n;j++){
      let x=p.x+Math.sin(j*7)*5,z=p.z+Math.cos(j*103)*5,y=4.9-((t*4.3+j*.7341)%4.9)
      if(x>8&&x<15&&z>22&&z<26.3||x>22&&x<28&&z>17&&z<25||f.canopy&&Math.abs(x+z-48)<1.77)y+=3

@@ -8,6 +8,7 @@ import {shinies,huntTarget,by,petNames,book,places,range,bearing,wrap,chapters,t
 import {nearest,high,route,ground,paths,trees,walls} from './routes.js'
 import {clamp,mix} from './roster.js'
 const ink='#102f3b',teal='#0a6862',gold='#ffc453',paper='#fff6df',white='#fffdf5',tau=Math.PI*2
+import {clue,yards} from './ramble.js'
 const headers={doghouse:'Doghouse games',extras:'Friends & help',library:'Books & movies',againStory:'Restart The Great Escape?',memories:'Replay a scene',switch:'Choose a friend',pause:'A little break',help:'Need a paw?',settings:'Make it yours',book:'Our little adventures',shape:'Find the match',nap:'A perfect place to rest',rest:'What sounds good?',map:'Our neighborhood',trust:'Make a friend',end:'Home, sweet home',controls:'How to play',replace:'Replace your adventure?',far:'Go or call?'}
 export function ui(c,g,view,input,audio){
  let {box,dot,label,icon,line,logo,title}=brush(c),{device,s,pref,mode,t,lead:p}=g
@@ -254,7 +255,7 @@ export function ui(c,g,view,input,audio){
     }
     for(let w of walls)if(w.gate&&!s.routes.includes(w.gate)&&!s.flags[w.gate])sticker('🔒',xx(w.x),zz(w.z),17)
     c.restore()
-    title('Picture map',mid,29,35)
+    title(clue(s,yards),mid,29,29)
     pill('●  You     🐾  Clue     •     Pick a place',mid,72,Math.min(W-50,374),34)
     g.cols=1
     list.slice(0,12).forEach(([a,im,name],i)=>{

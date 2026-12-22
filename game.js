@@ -13,6 +13,7 @@ import {clamp,mix} from './roster.js'
 export const lengths={squeak:4.2,swing:3.8,flap:3.68,tiny:2.7,robot:8,picnic:4,otis:5,mirror:3.8,pet:3.4,finish:12,cart:2.4,juke:4,...sceneDurations}
 const flowers=[by.flower0,by.flower1,by.flower2]
 export const custom=['round','star','trust']
+import {discover,yards} from './ramble.js'
 export class Adventure{
  constructor(db,fx=()=>{},voice=()=>{}){
   this.db=db;this.fx=fx;this.voice=voice;this.s=db.read();this.arcade=arcade(db.db,this.s);this.pack=group(this.s)
@@ -358,6 +359,8 @@ export class Adventure{
    return
   }
   const s=this.s,p=this.lead,goal=this.goal,look=Math.abs(lx)+Math.abs(ly)>.01
+  const prize=!this.huntHome&&discover(s,p,yards)
+  if(prize){this.save();this.fx('special');this.say(prize,3)}
   let force=Math.min(1,Math.hypot(mx,my)),angle=force?this.yaw-Math.atan2(mx,my):p.yaw
   if(this.contact){
    let c=this.contact,old=c.t,q=c.t+=dt,a=clamp(q/.42),v=a*a*(3-2*a)

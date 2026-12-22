@@ -157,7 +157,7 @@ function surface(uniforms,mode){
    const head='uniform float seasonClock; varying vec3 grovePos;\n'
    const bend=mode==='leaf'? `
      float wind=sin(position.x*.96+seasonClock*1.45+position.z*.47);
-     transformed.x+=wind*min(.09,position.y*.025)*(.54+.46*sin(1.87*position.y+seasonClock));
+     transformed.x+=wind*(1.+.49*sin(seasonClock*.61+position.z*.18))*min(.09,position.y*.025)*(.54+.46*sin(1.87*position.y+seasonClock));
      transformed.z+=cos(position.x*3.7+position.y*2.6+seasonClock*1.68)*min(.064,position.y*.039);`:''
    s.vertexShader=head+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngrovePos=position;'+bend)
    const finish=mode==='ground'?`
@@ -408,8 +408,9 @@ function panorama(scene,uniforms){
        vec3 v=normalize(vWorld);
        vec3 sky=mix(horizon,zenith,smoothstep(.036,.64,v.y));
        vec2 w=v.xz/max(.19,v.y+.11)*.22;
-       vec4 cloud=texture2D(groveMap,w+seasonClock*.0019);
-       float haze=smoothstep(.44,.79,cloud.r*.42+cloud.g*.44+cloud.b*.13+cloud.a*.083);
+       vec4 cloud=texture2D(groveMap,w+vec2(.0031,.0014)*seasonClock);
+       float highCloud=texture2D(groveMap,w*1.65-vec2(.001,.002)*seasonClock).r;
+       float haze=smoothstep(.44,.79,highCloud*.14+cloud.r*.28+cloud.g*.44+cloud.b*.13+cloud.a*.083);
        sky=mix(sky,mix(horizon,vec3(1.),.42),haze*.74);
        vec3 sun=normalize(vec3(.31,.58-.374*twilight,1.));
        float r=length(sun-v);
@@ -434,6 +435,7 @@ function panorama(scene,uniforms){
  sky.frustumCulled=false;sky.renderOrder=3
  scene.add(sky)
 }
+import {passingCloud} from './ramble.js'
 function weather(scene,uniforms,r){
  // World-space points drift slowly. They become golden fireflies at sundown.
  const positions=[]
@@ -590,7 +592,7 @@ export function forest(scene){
    if(!less)elapsed+=dt
    last=t
    uniforms.seasonClock.value=elapsed
-   const wet=uniforms.shower.value=mix(uniforms.shower.value,!home&&stage>=4&&stage<6?1:0,blend)
+   const wet=uniforms.shower.value=mix(uniforms.shower.value,home?0:stage>=4&&stage<6?1:stage<4&&!less?passingCloud(t):0,blend)
    const evening=uniforms.twilight.value=mix(uniforms.twilight.value,!home&&stage>=6?1:0,blend)
    for(let j=0;j<paletteTargets.length;j++){
      paletteTargets[j].copy(palettes[0][j]).lerp(palettes[1][j],wet).lerp(palettes[2][j],evening)
@@ -611,7 +613,7 @@ export function forest(scene){
      region.grass.visible=distance<(low?15:23)
    }
    fx.rain.visible=wet>.02&&!less
-   fx.rain.geometry.setDrawRange(0,low?850:1960)
+   fx.rain.geometry.setDrawRange(0,Math.ceil((low?425:980)*wet)*2)
    fx.dust.visible=wet<.6&&!home
    fx.beams.visible=!low&&wet<.95&&!home
  }

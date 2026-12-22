@@ -83,7 +83,7 @@ export const all=`1 squeak 0 5.15 🎾 - - squeak|Squeak the ball|There goes the
 export const story=all.filter(o=>o.chapter>0),by=Object.fromEntries(all.map(o=>[o.id,o]))
 // The model and the action prompt must move to the bed together.
 export const returnedRope={...by.toy,x:2.79,z:4}
-export const fresh=()=>({version:1,started:false,chapter:1,pet:0,x:0,z:4,landmark:0,safe:[0,4],flags:{},routes:[],items:[],parts:[0,0,0],time:0,book:[],seen:[],assistance:0,settings:{quiet:false,motion:false,large:false,thunder:false,auto:true,captions:true,turn:1,low:false,voice:true,swap:false,trail:false}})
+export const fresh=()=>({version:1,stars:0,started:false,chapter:1,pet:0,x:0,z:4,landmark:0,safe:[0,4],flags:{},routes:[],items:[],parts:[0,0,0],time:0,book:[],seen:[],assistance:0,settings:{quiet:false,motion:false,large:false,thunder:false,auto:true,captions:true,turn:1,low:false,voice:true,swap:false,trail:false}})
 export function next(s){return story.find(o=>!s.flags[o.id])}
 export const early=['prints','boat','bend','lid','round','star','chute','wheel','cart']
 export const shinies=['goldCoin','silverKey','blueGem'].map(id=>by[id])

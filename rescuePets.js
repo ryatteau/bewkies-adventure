@@ -348,16 +348,16 @@ export function performer(pet,index) {
     const turn = (p.turn||0)+.44*shake+.262*glance*(1-gait)*(1-hug)+.27*sniff*Math.sin(t*5)
       +.137*paw-.325*asleep+(mama?.08+.055*Math.sin(t*3):.051)*hug
     const tilt = (p.tilt||0)-.25*shake+.053*glance+.021*sway+.128*paw+.19*asleep-.078*hug
-    const ear = jump.ear+.24*Math.abs(shake)+.043*Math.sin(t*3+seed)*calm*active+.108*sniff+.182*asleep
+    const ear = (p.ear||0)+jump.ear+.24*Math.abs(shake)+.043*Math.sin(t*3+seed)*calm*active+.108*sniff+.182*asleep
       +.117*Math.cos(2*step+.16)*gait+.115*wag
-    const blink = Math.max(asleep,Math.abs(shake),hug*ease(.28,.83,cuddle),
+    const blink = Math.max(p.blink||0,asleep,Math.abs(shake),hug*ease(.28,.83,cuddle),
       pulse((t+seed*.24)%4.32,2.39,.08),pulse((t+seed*.13)%7.11,1.24,.061))
-    const tail = (p.rockTail||0)+active*calm*((cat?.247:.198)*Math.sin(t*2.91+seed)
+    const tail = (p.tail||0)*Math.sin(t*7)+(p.rockTail||0)+active*calm*((cat?.247:.198)*Math.sin(t*2.91+seed)
       +(.133*gait+.374*wag+.194*hug)*Math.sin(t*8.12+seed)+.086*sway)+jump.tail
     if (bob) bob.rotation.z = tail*1.46
     head.rotation.set(nod,turn,tilt,'YXZ')
     pet.pose({turn,nod,tilt,ear,breath,blink,tail,bow:0,stride:0,frontL:0,frontR:0,reach:0})
-    uni.perk.value = (.159*pulse((t+seed*.4)%3.21,.61,.092)+.18*paw)*calm*active
+    uni.perk.value = (p.perk||0)+(.159*pulse((t+seed*.4)%3.21,.61,.092)+.18*paw)*calm*active
     const reach = action==='paw' ? .21*bump(u,.18,.44,.61,.89) : 0
     for (const leg of legs) leg(m,walking,jump,crawl,sit,.174*paw,reach,asleep)
     equip?.(p.equip||{},t,m,ear,nod)

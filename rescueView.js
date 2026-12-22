@@ -1,3 +1,5 @@
+import {outdoors} from './outdoors.js'
+import {resolution,spring,notice,passingCloud,hollow} from './ramble.js'
 import {rockView} from './rockView.js'
 import {cabinRoom} from './cabinRoom.js'
 import {cabinAct} from './cabinAct.js'
@@ -71,6 +73,8 @@ export async function view(canvas){
  const marker=new T.Mesh(new T.TorusGeometry(.49,.037,8,48),new T.MeshBasicMaterial({color:0xffcd47}))
  marker.rotation.x=Math.PI/2;scene.add(marker,...paws)
  const eye=new T.Vector3(),aim=new T.Vector3(),ray=new T.Vector3()
+ const wildlife=outdoors(scene,hollow),quality=resolution(),focusPoint=new T.Vector3()
+ let shadowAge=0
  let route=[],lastGoal,puppy,lastCut,lastTime=0
  function gameplay(g,dt){
   const {p,act,home,s}=g,actors=[],goal=g.goal
@@ -259,7 +263,10 @@ export async function view(canvas){
   const w=innerWidth,h=film?Math.min(innerHeight,w/1.5):question?
     Math.max(innerHeight*.42,document.getElementById('card').getBoundingClientRect().top+18):innerHeight
   canvas.style.bottom=question?'auto':''
-  const scale=Math.min(devicePixelRatio,Math.sqrt((low?480000:1280000)/(w*h)))
+  const mobile=Math.min(w,innerHeight)<600||matchMedia('(pointer:coarse)').matches
+  const scale=Math.min(devicePixelRatio,Math.sqrt((low?480000:mobile?850000:1280000)/(w*h)))*quality(dt,mobile)
+  ren.shadowMap.autoUpdate=!mobile||!!(film||g.cabin||g.river||g.rocks)
+  if(!ren.shadowMap.autoUpdate)ren.shadowMap.needsUpdate=question||!!g.panel||shadowAge++%3===0
   const W=Math.floor(w*scale),H=Math.floor(h*scale)
   if(canvas.width!==W||canvas.height!==H){
    ren.setSize(W,H,false);canvas.style.height=h+'px'
@@ -302,12 +309,24 @@ export async function view(canvas){
   g.gear.forEach((equip,i)=>{if(actors[i])actors[i].equip=equip})
   const clock=watch?g.watchTime:t
   visitor(clock,!g.home&&!film&&g.dist(burrow.x,burrow.z)<12,low,less,watch)
+  const explore=!watch&&!film&&!g.home&&!g.rocks&&!g.fetching
+  wildlife(explore,g.p,t,g.s.stars,less,low,g.stage===4||g.stage===5?1:0,(x,z)=>g.floor(x,z),camera.aspect)
+  if(!less&&!film&&!g.act&&!g.rocks&&!g.fetching&&!question&&!g.ready&&!g.find){
+    actors.forEach((a,i)=>{if(a&&['idle','sit','wag'].includes(a.action)){
+      actors[i]={...a}
+      notice(actors[i],actors,hollow,g.home?15:g.s.stars,t,i)
+    }})
+  }
   cast.update({t,actors,low,less})
   updateWorld(watch?{p:burrow,stage:0,base:g.base,s:{index:2}}:g,clock,low,less,actors,g.fetching?.grip?cast.mouth(g.pet):null)
   cairn.display(g)
   const cut=watch?'watch':g.fetching?'fetch':film||(g.act?.id==='crawl'?'crawl':g.home)
-  camera.position.lerp(eye,question||film||lastCut!==cut||less?1:1-Math.exp(-dt*15))
-  lastCut=cut;camera.lookAt(aim);ren.render(scene,camera)
+  const snap=question||film||lastCut!==cut||less||dt<=0
+  const follow=g.act||g.rocks||g.fetching?1-Math.exp(-dt*15):
+    spring(dt,camera.position.distanceTo(aim),eye.distanceTo(aim))
+  camera.position.lerp(eye,snap?1:follow)
+  focusPoint.lerp(aim,snap||g.rocks?1:1-Math.exp(-dt*13))
+  lastCut=cut;camera.lookAt(focusPoint);ren.render(scene,camera)
   if(g.rocks)cairn.targets(g.rocks,camera)
  }
  return {draw,ren,camera,models:cast.models}
