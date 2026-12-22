@@ -1,6 +1,6 @@
 # Bewkie’s Great Escape · Adventure Edition
 
-[Play on your phone or computer](https://ryatteau.github.io/bewkies-adventure/) · [Save a bookmark or scan the QR code](https://ryatteau.github.io/bewkies-adventure/bookmark/)
+[Play on your phone or computer](https://bewkiesadventures.com/) · [Save a bookmark or scan the QR code](https://bewkiesadventures.com/bookmark/)
 
 Follow a squirrel through twelve yards with Bewkie, Kiki, Chester and Draco. Read the opening page, choose Play and make the red ball squeak. The book icon follows your discoveries during the chase. Storybook is also on the title, Pause and Help menus. Look for the paw prints. Tap the lightbulb and choose **Show me** for a little help. There’s no time limit.
 
