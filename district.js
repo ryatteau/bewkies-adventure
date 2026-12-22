@@ -3,7 +3,7 @@ import {animal,person} from './neighbors.js'
 import {Batch,at,shade,navy,ivory,gold,pine,berry} from './scenery.js'
 import {build,ball,wood,tan,red,pink,aqua,leaf,blue,road} from './yards.js'
 import {prop} from './actors.js'
-import {by,range,bearing,wrap,places} from './trail.js'
+import {by,huntItems,shinies,range,bearing,wrap,places} from './trail.js'
 import {clamp,mix,ease,bump} from './roster.js'
 import {seedRandom} from './sound.js'
 import {waterside} from './creek.js'
@@ -12,6 +12,8 @@ import {redWagon} from './props.js'
 import {picnic} from './picnic.js'
 import {picnicKids,rill} from './solids.js'
 import {puppy,cradle} from './puppy.js'
+import {stem} from './wildflowers.js'
+import {fountain} from './garden.js'
 import {gardenBeat,henStep} from './moments.js'
 const milk=0xffecb7,bronze=0xc18445,river=0x5daab9,indigo=0x354375
 function spin(b,n,col,r=.39){
@@ -24,32 +26,156 @@ function spin(b,n,col,r=.39){
 function bell(b,x,y,z){
  b.pole(bronze,x,y,z,.33,.434).pole(gold,x,y-.2,z,.49,.077).orb(gold,x,y+.18,z,.343,.264,.343).orb(navy,x,y-.25,z,.12)
 }
-function sock(b,x,y,z,color){
- b.box(color,x,y,z,.21,.62,.101).orb(color,x+.063,y-.264,z,.364,.192,.126)
- for(let j=0;j<3;j++)b.box(milk,x,y+.196-j*.133,z,.218,.055,.111)
+// Match the pickups to the keepsakes laid out on the raccoons' stump.
+function keepsake(sc,id){
+ const root=new T.Group(),model=new T.Group()
+ root.add(model);sc.add(root)
+ const metal=(color,shine=.36)=>new T.MeshStandardMaterial({color,metalness:shine,roughness:.24})
+ function part(geo,mat,x=0,y=0,z=0){
+  const mesh=new T.Mesh(geo,mat)
+  mesh.position.set(x,y,z);model.add(mesh);return mesh
+ }
+ const brass=metal(0xffb218),rim=metal(0xffec85),silver=metal(0xe1f3ff)
+ if(id==='goldCoin'){
+  part(new T.CylinderGeometry(.22,.22,.059,40),brass).rotation.x=Math.PI/2
+  for(const side of [-1,1]){
+   part(new T.TorusGeometry(.19,.013,8,36),rim,0,0,.033*side)
+   const paw=metal(0xa94a0a,.13)
+   part(new T.SphereGeometry(.076,14,10),paw,0,-.045,.031*side).scale.set(1.17,.83,.17)
+   for(const i of [-1,0,1])part(new T.SphereGeometry(.033,12,8),paw,i*.079,.097-.034*i*i,.03*side).scale.set(1,1.15,.35)
+  }
+ }else if(id==='silverKey'){
+  part(new T.TorusGeometry(.105,.033,10,30),silver,0,.17)
+  part(new T.CylinderGeometry(.033,.033,.355,12),silver,0,-.109)
+  for(const y of [-.24,-.14])part(new T.BoxGeometry(.116,.055,.061),silver,.062,y)
+  for(const y of [0,.04])part(new T.CylinderGeometry(.048,.048,.024,12),brass,0,y)
+  model.rotation.z=-.72
+ }else{
+  const glass=metal(0x11baff,.12);glass.flatShading=true
+  part(new T.CylinderGeometry(.127,.236,.116,8),glass,0,.105)
+  part(new T.CylinderGeometry(.236,.006,.26,8),glass,0,-.083)
+  part(new T.CylinderGeometry(.238,.235,.019,8),metal(0x9efaff),0,.05)
+ }
+ const glint=new T.Group(),shine=new T.MeshBasicMaterial({color:0xfffdd2})
+ for(const angle of [0,Math.PI/2]){
+  const ray=new T.Mesh(new T.OctahedronGeometry(.115),shine)
+  ray.scale.set(.17,1,.17);ray.rotation.z=angle;glint.add(ray)
+ }
+ root.add(glint);glint.position.set(.145,.16,-.11)
+ return {root,glint}
 }
-export function district(sc){
+// The cut face and bark share one atlas and one mesh. Keep the top level for the clue.
+function tradingStump(sc,x,z){
+ const rng=seedRandom(713),tau=Math.PI*2,{sin,cos}=Math
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=1024
+ const c=canvas.getContext('2d')
+ c.lineCap='round'
+ function stroke(color,width){
+  c.strokeStyle=color;c.lineWidth=width;c.stroke()
+ }
+ // Interlocking strips of bark, split into shorter plates by tapering fissures.
+ c.fillStyle='#442718';c.fillRect(0,0,1024,524)
+ const edge=(i,h)=>i*32+6*sin(i*2.16+h*.016)+4*sin(i*3.4+h*.039)+2*sin(i+h*.106)
+ for(let i=-1;i<=32;i++){
+  const light=28+10*rng()
+  const bark=(delta)=>'hsl(25,45%,'+(light+delta)+'%)'
+  c.beginPath()
+  for(let h=0;h<=516;h+=4)c.lineTo(edge(i,h)+2,h)
+  for(let h=516;h>=0;h-=4)c.lineTo(edge(i+1,h)-1,h)
+  c.closePath();c.fillStyle=bark(0);c.fill()
+  c.save();c.clip()
+  for(let j=0;j<45;j++){
+   const start=rng()*620-110,len=18+rng()*160,u=rng()
+   c.beginPath()
+   for(let h=start;h<start+len;h+=4)c.lineTo(edge(i,h)*(1-u)+edge(i+1,h)*u+2*sin(h*.054+j),h)
+   stroke(u<.25?'#ffca7952':rng()<.6?'#35160955':'#ffc87033',1+5*rng())
+  }
+  for(let h=12+rng()*70;h<512;h+=54+80*rng()){
+   const a=edge(i,h)
+   c.beginPath();c.moveTo(a,h);c.lineTo(a+12,h+9);c.lineTo(a+17,h+29);c.lineTo(a+23,h+37);c.lineTo(a+20,h+71)
+   stroke('#492616',3)
+  }
+  c.restore()
+ }
+ const shadeBark=c.createLinearGradient(0,0,0,512)
+ shadeBark.addColorStop(0,'#ffc57744');shadeBark.addColorStop(.45,'#35170500');shadeBark.addColorStop(1,'#281405bb')
+ c.fillStyle=shadeBark;c.fillRect(0,0,1024,516)
+ // An off-centre heart, uneven bands of summer wood and radial drying cracks.
+ c.translate(256,768)
+ c.fillStyle='#ffcf85';c.fillRect(-251,-251,502,502)
+ for(let j=17;j>=0;j--){
+  const radius=6+12.6*j+2*sin(j*1.8)
+  c.beginPath()
+  for(let i=0;i<=160;i++){
+   const a=i*tau/160,r=radius*(1+.033*sin(3*a+j*.13)+.022*sin(7*a)+.009*sin(14*a+j*.32))
+   c.lineTo(r*cos(a)-17+j*.96,r*sin(a)+10-j*.54)
+  }
+  c.closePath();c.fillStyle=j?'hsl(34,79%,'+(63+12*rng())+'%)':'#833f21';c.fill()
+  stroke('#aa5427',j%3===0?4:2.2)
+ }
+ for(const [a,d] of [[.32,112],[1.83,178],[3.45,139],[4.98,192],[5.3,167]]){
+  c.save();c.rotate(a);c.beginPath();c.moveTo(250,-6);c.lineTo(d+30,4);c.lineTo(d,0);c.lineTo(d+29,8);c.lineTo(250,3)
+  c.fillStyle='#5c301a';c.fill();c.restore()
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const pos=[],uv=[],index=[],n=160
+ function loop(y,r,root,rough,cut=false){
+  const base=pos.length/3
+  for(let i=0;i<=n;i++){
+   const a=tau*i/n,flute=Math.pow(.5+.5*cos(7*a+.5*sin(3*a)),4)
+   const radius=r*(1+.035*sin(3*a)+.022*cos(5*a))+root*flute+rough*(.007*cos(32*a)+.005*sin(19*a+5*y))
+   pos.push(radius*cos(a),y,radius*sin(a))
+   if(cut)uv.push(.25+.231*cos(a),.25-.231*sin(a))
+   else uv.push(i/n,1-(5+499*(1-y/.556))/1024)
+   if(i&&base&&!cut){
+    const k=base+i,b=k-n-1
+    index.push(b-1,k-1,k,b-1,k,b)
+   }
+  }
+ }
+ loop(-.016,.39,.122,1);loop(.06,.384,.087,1);loop(.21,.36,.047,1)
+ loop(.4,.362,.008,1);loop(.54,.378,0,1);loop(.556,.35,0,.3)
+ const rim=pos.length/3
+ loop(.556,.35,0,.3,true)
+ const center=pos.length/3
+ pos.push(0,.556,0);uv.push(.25,.25)
+ for(let i=0;i<n;i++)index.push(center,rim+i+1,rim+i)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(index);geo.computeVertexNormals()
+ const stump=at(new T.Mesh(geo,new T.MeshLambertMaterial({map})),x,0,z,sc)
+ stump.name='Raccoon trading stump';stump.castShadow=stump.receiveShadow=true
+ shade(sc,x,z,1.38,1.27,.65)
+}
+export function district(sc,raccoons){
  let r=seedRandom(251),b=new Batch(),stages=[]
  const m=(x,y,z,f,s=1,a=0)=>build(sc,x,y,z,f,s,a)
  const light=new T.MeshBasicMaterial({color:0xffe185})
  const creek=waterside(sc,b),tables=playTables(sc,b)
- // Bread patio, wheel, return cart, rolling trough, trade stool.
- b.box(0xac654f,18,.023,31,6.25,.037,3.9)
- for(let i=0;i<13;i++)b.box(0xda986d,15.06+i*.49,.044,31,.461,.009,3.72)
+ // Bread patio, wheel, return cart, rolling trough, trading stump.
+ b.box(0xac654f,18.245,.023,31,6.74,.037,3.9)
+ for(let i=0;i<14;i++)b.box(0xda986d,15.06+i*.49,.044,31,.461,.009,3.72)
  b.box(0xe8b763,18.4,.051,29.55,1.55,.014,1.47)
- for(let j=0;j<5;j++)b.orb(tan,20+j*.23,.89,32.36,.205,.223,.629,.6)
- b.box(wood,20.42,.392,32.36,1.37,.76,.75)
  for(let j=0;j<5;j++){
    const x=19.7+(j%2?.085:-.085),z=29.77+j*.4
    b.orb(0x765343,x,.054,z,.158,.013,.116)
    for(let i=-1.5;i<=1.5;i++)b.orb(0x765343,x+i*.051,.054,z-.086+.012*i*i,.044,.014,.052)
  }
- b.pole(wood,14.04,1,31.56,.084,2.1);sock(b,14.12,1.72,31.56,berry)
+ const loot=shinies.map(o=>keepsake(sc,o.id))
  for(let i=0;i<7;i++)b.box(i%2?ivory:red,15+.49*i,.046,30.21-i*.636,.241,.042,.106)
- b.pole(wood,21,.25,26,.66,.5).pole(tan,21,.507,26,.94,.089)
- const card=m(21,.95,26,b=>{b.box(milk,0,0,0,.734,.779,.065).box(wood,0,-.117,-.049,.171,.48,.04)
-  for(let a of [.785,-.785])b.box(berry,0,.072,-.093,.689,.114,.026,0,0,a)})
- const lid=m(21,.68,25.51,b=>b.pole(0xaabbcc,0,0,0,.36,.054).pole(gold,0,.031,0,.249,.025))
+ const {x:rx,z:rz}=by.trade
+ tradingStump(sc,rx,rz)
+ const card=m(rx,.95,rz,b=>{
+  b.box(milk,0,0,0,.734,.779,.065)
+  for(const side of [-1,1]){
+   b.box(wood,0,-.117,side*.049,.171,.48,.04)
+   for(const a of [.785,-.785])b.box(berry,0,.072,side*.082,.689,.114,.026,0,0,a)
+   b.orb(gold,0,.072,side*.104,.087)
+  }
+ })
+ const lid=m(rx,.68,rz-.49,b=>b.pole(0xaabbcc,0,0,0,.36,.054).pole(gold,0,.031,0,.249,.025))
  const cart=redWagon(sc)
  const cup=m(21,.336,29,b=>b.shape('ring',aqua,0,0,0,.535,.535,2.25))
  const trail=Array.from({length:7},(_,i)=>m(18.02+i*.21,.055,31.45+(i%2?.099:-.066),b=>{
@@ -143,7 +269,7 @@ export function district(sc){
   }
  })
  let missing=m(27,2.96,8.052,b=>b.box(gold,1.26,0,0,.87,.35,.08))
- b.pole(0x91897b,23,.199,8,1.942,.386).pole(0xb6ac8e,23,.536,8,.331,.951)
+ const updateFountain=fountain(sc)
  // The same trough footprint is used by physics, the paw trail and the water.
  const gutter=m(rill.x,0,rill.z,q=>{
    q.box(0xb3a089,0,.017,0,rill.width,.023,rill.length)
@@ -151,35 +277,19 @@ export function district(sc){
      q.orb(j%2?0xc7b288:0xaaa18d,side*.326,.062,-1.329+.295*j,.123,.137,.333)
  },1,rill.yaw)
  gutter.name='Garden stream banks'
- const surface=m(23,.406,8,q=>q.pole(river,0,0,0,1.76,.042))
- const spray=m(23,.44,8,q=>{
-   for(let i=0;i<9;i++){
-     const a=2*Math.PI*i/9
-     for(let j=0;j<=16;j++){
-       const f=j/16,r=.104+.65*f
-       q.orb(j%3?0x87dfed:0xc5fafa,r*Math.cos(a),.578*(1-f)+2.39*f*(1-f),r*Math.sin(a),.049,.069+.041*f,.049)
-     }
-   }
- })
  const brook=m(rill.x,.044,rill.z,q=>q.box(river,0,0,0,.61,.03,rill.length-.04),1,rill.yaw)
  const leaves=m(24.7,.108,10.92,b=>{for(let i=0;i<18;i++)b.shape('leaf',i%2?gold:wood,(r()-.5)*.76,r()*.21,r()-.5,.296,.103,.385,.16,r()*3)})
- const wheel=m(23,.68,9,q=>{
-   q.shape('ring',wood,0,0,0,1,1,2)
-   for(let j=0;j<6;j++)q.box(tan,0,0,0,.96,.073,.079,0,0,j*.524)
-   q.orb(bronze,0,0,.066,.218,.218,.157)
-   q.bar(bronze,[0,0,0],[0,0,-.67],.096)
-   const {handle}=gardenBeat(0)
-   q.orb(gold,.352*Math.cos(handle),.352*Math.sin(handle),.116,.161,.161,.156)
- })
- wheel.name='Garden handwheel'
  const basket=m(20.92,.023,7.86,cradle)
  const blanket=picnic(sc)
  let tint=b.mesh();sc.add(tint)
  const old=animal(sc,'old',1.13),puppies=[0,1,2].map(i=>puppy(sc,i))
- const parade=[]
- for(let i=0;i<2;i++){
-  let a=animal(sc,'coon',.77);parade.push(a)
-  a.sock=build(a,.11,.741,.509,b=>sock(b,0,0,0,i?berry:blue),.51)
+ for(const [i,a] of raccoons.entries()){
+  sc.add(a)
+  const side=i?1:-1
+  a.position.set(rx+side*.55,.012,rz-side*.91)
+  a.userData.trailYaw=Math.atan2(.3-a.position.x,28.6-a.position.z)
+  a.userData.giftYaw=Math.PI+side*.28
+  a.rotation.y=a.userData.trailYaw
  }
  const visits=[
  ['goose',.83,[-5.3,35.4],[-4,34],[-6,35],[-6.72,36],'geese'],
@@ -190,6 +300,34 @@ export function district(sc){
  ['cat',.75,[-6,27],[-4,27.4],[1.4,27],[-4,29.2],'nest']]
  const local=visits.map(([type,s])=>animal(sc,type,s))
  const bike=prop('bike');sc.add(bike)
+ // Scatter two kernels per peck at each bird's beak.
+ const corn=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshLambertMaterial(),24)
+ corn.frustumCulled=false
+ sc.add(corn)
+ const kernel=new T.Object3D()
+ const biteTime=(bird,beat)=>1.36+bird*.25+beat*.56
+ const biteYaw=(bird,beat)=>(bird?-1:1)*.59+.24*Math.sin(beat*2+bird)
+ const scatter=Array.from({length:24},(_,j)=>{
+   corn.setColorAt(j,new T.Color([0xffca38,0xffea8a,0xff9c18][j%3]))
+   const bird=j%2,beat=Math.floor(j/4),angle=j*2.4
+   const yaw=biteYaw(bird,beat),reach=(bird?.61:.53)*.61
+   return {x:36.24+bird*1.08+reach*Math.sin(yaw)+.042*Math.cos(angle),
+     z:9.778+reach*Math.cos(yaw)+.043*Math.sin(angle),
+     start:.14+.012*j,end:biteTime(bird,beat)}
+ })
+ function feed(q,still){
+   for(const [j,{x,z,start,end}] of scatter.entries()){
+     const u=still?1:clamp((q-start)/.56)
+     const bounce=still?1:clamp((q-start-.56)/.18)
+     const size=(still||q>=start)?1-ease(end,end+.09,q):0
+     kernel.position.set(mix(36.93,x,u),mix(.67,.025,u)+1.42*u*(1-u)+.19*bounce*(1-bounce),mix(10.95,z,u))
+     kernel.rotation.set(u*9+j,j,u*5)
+     kernel.scale.set(.027*size,.021*size,.035*size)
+     kernel.updateMatrix()
+     corn.setMatrixAt(j,kernel.matrix)
+   }
+   corn.instanceMatrix.needsUpdate=true
+ }
  const kids=picnicKids.map(([x,z,s],i)=>person(sc,x,z,s,i===1))
  let laundry=m(34,2.087,26,b=>{for(let j=0;j<5;j++)b.box([pink,blue,ivory,gold,aqua][j],j*.678,0,0,.544,.66,.02)})
  for(let x of [33.46,37.18])m(x,0,26,b=>b.pole(wood,0,1.24,0,.09,2.48))
@@ -239,9 +377,7 @@ export function district(sc){
  const flags=m(0,0,0,b=>{
    for(let j=0;j<14;j++){
      let x=j<3?18.34+j*.278:j<7?22.32+(j-3)*.267:25.23+(j-7)*.51,z=j<7?6.38+.086*j:9.59-.327*Math.sin(j*1.76)
-     b.pole(leaf,x,.27,z,.03,.53)
-     for(let k=0;k<5;k++)b.orb([pink,ivory,gold][j%3],x+.091*Math.sin(k*1.257),.54+.09*Math.cos(k*1.257),z,.104)
-     b.orb(gold,x,.54,z+.049,.081)
+     stem(b,x,0,z,.5+.08*Math.cos(j),.054*Math.sin(j),0,.132,[0xff87a0,ivory,gold][j%3],1.57+j*.39,1)
    }
  })
  return (g,t,id,q,cast)=>{
@@ -260,11 +396,23 @@ export function district(sc){
   chimeBow.visible=id==='chimes'&&q>1.84||!!f.chimes&&id!=='chimes'
   chimeBow.position.y=id==='chimes'?2.03-.329*ease(1.84,2.75,q):1.701
   chimeBow.rotation.z=g.pref.motion?0:.23*Math.sin(t*4)
+  corn.visible=id==='feedHens'
+  if(corn.visible)feed(q,g.pref.motion)
   for(let [i,a] of local.entries()){
    if(i===0)continue
    let [type,size,home,afternoon,evening,night,done]=visits[i],now=type==='possum'&&id==='possum'?home:[home,afternoon,evening,night][day]
    let D=f[done],x=now[0],z=now[1],y=.033
    if(type==='hen'||type==='possum')y=.008
+   if(type==='hen'&&id==='feedHens'){
+     const bird=i-1,beat=clamp(Math.round((q-biteTime(bird,0))/.56),0,5)
+     const bite=bump(q-biteTime(bird,beat),-.23,-.025,.045,.25)
+     const yaw=mix(bird?-.59:.59,biteYaw(bird,beat),bite)
+     a.visible=true;a.started=false
+     a.position.set(36.24+bird*1.08,.007,9.778)
+     a.rotation.set(0,yaw,0)
+     a.act(q,0,0,0,{y:.03,bite})
+     continue
+   }
    if(type==='hen'&&id==='hens'){
      const jump=henStep(q,i-1)
      a.visible=true;a.started=false
@@ -283,7 +431,7 @@ export function district(sc){
      continue
    }
    if(id&&type!=='goose'){a.visible=false;a.started=false;continue}
-   if(type==='hen'&&D){x=35.73+i*.71;z=9.4}
+   if(type==='hen'&&D){x=36.24+(i-1)*1.08;z=9.778}
    if(type==='cat'&&day===3)y=i===4?2.67:2.44
    if(!a.started||a.day!==day){a.position.set(x,y,z);a.started=true;a.day=day}
    const close=range(p,{x,z})<3.21
@@ -304,30 +452,34 @@ export function district(sc){
    a.rotation.z=0
    a.act(t,close?0:Math.min(.56,dist*6),close?[.29,-.52,.48,-.18][p.i]:0,D?.19:0)
   }
-  for(let [i,a] of parade.entries()){
-   let dance=id==='socks'||!!f.socks&&active&&id!=='trade'
-   const pairing=!!f.stripe&&!f.socks
-   a.visible=((day>=2||f.trade||pairing)&&range(p,{x:21,z:26})<14)||id==='socks'||id==='trade'
-   a.sock.visible=dance||pairing
-   a.position.set(20.22+1.65*i+(dance?.56*Math.sin(t*3):0),.038+(dance?.097*Math.abs(Math.sin(6*t)):0),26.16+i*.364)
-   const exchange=id==='trade'?ease(.1,.8,q)*(1-ease(1.86,2.64,q)):0
-   a.rotation.y=Math.PI+(dance?.52*Math.sin(t*3):0)
-   a.act(t,dance?.56:0,Math.sin(t)*.26,.125,dance?.78:i?0:exchange)
-   if(a.visible&&a.sock.visible){
-    a.sock.position.copy(a.worldToLocal(a.grip.getWorldPosition(new T.Vector3())))
-    a.sock.position.y-=.09
-   }
-   if(!i){
-    lid.visible=id==='trade'
-    if(lid.visible){
-     const hold=a.grip.getWorldPosition(new T.Vector3())
-     lid.position.set(21,.62,25.62).lerp(hold,ease(.19,.86,q))
-     lid.scale.setScalar(1-ease(2.45,2.99,q))
-     lid.rotation.x=-.28*exchange
-    }
-   }
+  for(const [i,a] of raccoons.entries()){
+   const gift=id==='trade'||id==='treasure',side=i?1:-1
+   a.visible=gift||range(p,by.trade)<14
+   // Re-stage only on camera cuts so seated animals never slide.
+   a.position.set(rx+side*(gift?.99:.55),.012,rz+(gift?(i?.49:-.38):-side*.91))
+   a.rotation.y=gift?a.userData.giftYaw:a.userData.trailYaw
+   if(a.visible)a.act(g.pref.motion?0:t)
   }
-  card.visible=!!f.trade&&id!=='socks'&&(id!=='trade'||q>1.64);card.rotation.y=.21*Math.sin(t)
+  const hidden=f.hunt?huntItems(g.s):shinies
+  for(const [i,{root,glint}] of loot.entries()){
+   const o=hidden[i],gift=id==='treasure'
+   root.visible=gift||!!f.hunt&&!f[o.id]&&!id&&range(p,o)<Math.min(18,g.huntRange)
+   if(!root.visible)continue
+   const phase=g.pref.motion?0:t*2.6+i*2
+   const reveal=gift&&!g.pref.motion?ease(.1+i*.56,.63+i*.56,q):1
+   root.position.set(gift?rx+(i-1)*.261:o.x,gift?.675:.44+.68*(1-ease(1.55,3.7,range(p,o)))+.044*Math.sin(phase),gift?rz-(i===1?.18:.03):o.z)
+   root.rotation.set(gift?-.56:-.22,(gift?Math.PI:g.yaw+Math.PI)+.32*Math.sin(phase),0)
+   root.scale.setScalar(gift?.49*reveal:1)
+   glint.scale.setScalar(.74+.51*Math.cos(phase*2))
+  }
+  lid.visible=id==='trade'
+  if(lid.visible){
+   const pass=ease(.19,.86,q)
+   lid.position.set(rx-.12*pass,.59+.18*Math.sin(Math.PI*pass),rz-.38+.16*pass)
+   lid.scale.setScalar(1-ease(2.45,2.99,q))
+   lid.rotation.x=-.28*Math.sin(Math.PI*pass)
+  }
+  card.visible=!!f.trade&&(!f.panel||id==='trade')&&id!=='treasure'&&(id!=='trade'||q>1.64);card.rotation.y=.21*Math.sin(t)
   const sniff=ease(.05,1.49,q)
   old.visible=!!f.turn&&range(p,{x:20,z:8})<14||id==='mud'
   old.act(t,id==='mud'?.66*(1-ease(.95,1.49,q)):0,.18*Math.sin(t),id==='mud'?.11-.32*sniff:.11)
@@ -379,8 +531,7 @@ export function district(sc){
   missing.visible=true;missing.rotation.z=mill.rotation.z
   missing.position.set(27-(1-fit)*.054,2.96,8.052+.278*(1-fit))
   if(!f.petal||id==='petal')missing.position.y=2.43+.53*fit
-  surface.visible=spray.visible=garden.stream>0
-  spray.scale.y=.01+.99*garden.stream;spray.rotation.y=.064*Math.sin(t*2)
+  updateFountain(garden,t,g.pref?.motion)
   brook.visible=!!f.leaves
   const flow=id==='leaves'?ease(.98,2.17,q):1
   brook.scale.z=.001+.999*flow
@@ -388,7 +539,7 @@ export function district(sc){
   brook.position.set(rill.x+Math.sin(rill.yaw)*end,.044,rill.z+Math.cos(rill.yaw)*end)
   leaves.visible=!f.leaves||id==='leaves'
   leaves.scale.setScalar(id==='leaves'?Math.max(.001,1-ease(.47,2.24,q)):1)
-  wheel.rotation.z=f.turn?garden.angle:0
+
   basket.visible=!!f.basket;blanket(g,id,q)
   fire.visible=active;fire.position.y=.26*Math.sin(t*1.8);fire.position.x=.31*Math.sin(t*.93)
   lamps.visible=active||g.weather>.21

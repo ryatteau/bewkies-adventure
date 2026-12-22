@@ -8,6 +8,7 @@ import {firstHome,directPlay,restartReminder} from './stories.js'
 import {Input,options} from './input.js'
 import {Saves} from './store.js'
 import {Music} from './music.js'
+import {connectJukebox} from './jukebox.js'
 const canvas=document.querySelector('#view'),ctx=canvas.getContext('2d',{alpha:false}),loading=document.querySelector('#loading')
 function fail(e){loading.style.display='grid';loading.textContent='Please check your connection and reload. Use an up-to-date Chrome or Edge with WebGL 2 enabled. Your saved adventure is safe.';console.error(e)}
 try{
@@ -16,6 +17,7 @@ try{
  try{db=localStorage}catch{}
  const sound=new Music(),g=new Adventure(new Saves(db),k=>sound.fx(k),(k,repeat)=>sound.speak(k,repeat)),input=new Input(g,()=>sound.open())
  sound.g=g
+ connectJukebox(g)
  if(!g.s.started)g.pref.motion=matchMedia('(prefers-reduced-motion:reduce)').matches
  if(!window.DecompressionStream)throw Error('Update browser')
  const view=await load(),renderReader=readerUI(input,view)
@@ -49,10 +51,13 @@ try{
  let flying=false
  g.fly=(map,i=g.s.pet)=>{
   if(flying||g.show||g.ride)return
-  flying=true;input.clear();sound.tick(g,false)
-  launchFlight(view.models,i,{...g.pref,less:g.pref.motion},map?'Back to adventure':'Back to the treehouse',()=>{
+  g.arcade.unlock('gold');flying=true;input.clear();sound.tick(g,false)
+  launchFlight(view.models,i,{...g.pref,less:g.pref.motion},g.mode==='doghouse'?'Doghouse games':map?'Back to adventure':'Back to the treehouse',()=>{
    input.wake();flying=false;g.resetCamera=true
   })
+ }
+ if(new URL(location.href).searchParams.has('doghouse')&&g.s.started){
+  history.replaceState(null,'',location.pathname);g.page('doghouse');g.face()
  }
  if(reviewPet()!=null)g.fly(true,reviewPet())
  function frame(now){

@@ -1,4 +1,6 @@
+import {shrub,rootFlare} from './wildflowers.js'
 import * as T from './vendor/three.module.min.js';
+
 
 import {shadow} from './pets.js';
 import {neighbor,tire,table} from './homes.js';
@@ -72,26 +74,15 @@ export function clearGroup(group){
  group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==plain&&o.material!==turf)o.material.dispose()});
  group.removeFromParent()
 }
-const flowers=[0xffbd52,0xff9889,0xffe5c6,0xf79cb2];
 export function bush(b,x,y,z,size,r,blossoms=true){
- for(let i=0;i<9;i++){
-  const a=2.4*i,d=.28*r()**.5,h=.16+.35*r();
-  b.shape('leaf',[0x38613c,0x588047,0x688f3a,0x749b41][i%4],x+Math.cos(a)*d*size,y+h*.6*size,z+Math.sin(a)*d*size,.576*size,h*size,.514*size,0,a,.15);
- }
- if(blossoms)for(let i=0;i<25;i++){
-  const a=r()*6.28,d=r()*.43;
-  b.shape('bloom',flowers[i%4],x+Math.cos(a)*d*size,y+(.45+.15*r()-.21*d)*size,z+Math.sin(a)*d*size,.081*size,.082*size,.09*size);
- }
+ // Keep the original seeded positions of the following scenery.
+ for(let i=0;i<(blossoms?93:18);i++)r()
+ shrub(b,x,y,z,size,size*.56,size,56,blossoms)
 }
 export function tree(b,x,z,s,r,blossom){
  let bark=0x775541;
  b.pole(bark,x,s*.72,z,.164*s,1.44*s);
- // Flared root buttresses, grooves and short twigs along the walking route.
- for(let j=0;j<5;j++){
-   const a=j*2.399,dx=Math.sin(a)*s,dz=Math.cos(a)*s
-   b.bar(j%2?0x664531:0x835e48,[x+dx*.061,.35*s,z+dz*.061],[x+dx*.185,.012,z+dz*.185],.047*s)
-   b.bar(j%2?0x6a4b38:0x866349,[x+dx*.082,.14*s,z+dz*.082],[x+dx*.074,.87*s,z+dz*.074],.012*s)
- }
+ rootFlare(b,x,0,z,.082*s,bark)
  for(let i=0;i<6;i++){
    let a=i*2.4,dx=Math.cos(a)*s,dz=Math.sin(a)*s,h=(1.33+.57*r())*s;
    b.bar(bark,[x,.78*s,z],[x+dx*.55,h,z+dz*.55],.076*s);

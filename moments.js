@@ -7,6 +7,7 @@ export const scenes={
  turn:['Wake the garden',6.5,[[0,'Give the wheel a push!'],[2.27,'Here comes the water!'],[4.42,'The garden wakes up.']]],
  leaves:['The little stream',4.6,[[0,'Draco, clear the leaves!'],[2.35,'A trickle of water!']]],
  petal:['The windmill',5.5,[[0,'One golden petal is missing.'],[2.38,'Watch the windmill spin!']]],
+ feedHens:['Feed the chickens',5.6,[[0,'A handful of corn!'],[2,'Peck, peck, peck!'],[4.7,'All gone!']]],
  hens:['The hens',5.3,[[0,'Here come the hens!'],[2.73,'Two little hops!']]],
  porch:['The porch chime',5.4,[[0,'Chester, ring the bell!'],[2.51,'Here she comes.']]],
  lead:['The dry path',5.3,[[0,'Follow Draco through the gate.'],[2.81,'Almost there.']]],
@@ -33,7 +34,7 @@ export const scenes={
  trust:['Toys for the puppies',8,[[0,'Sit quietly with the old dog.'],[3.74,'Puppies! The toys were gifts.']]],
  basket:['Home together',7,[[0,'Everyone into the basket!'],[3.28,'Warm, safe and together.']]],
  trade:['A shiny trade',6.9,[[0,'A shiny lid for our friends.'],[3.18,'They found a windmill by the barn!']]],
- socks:['The sock parade',6.6,[[0,'Two socks make a pair.'],[2.67,'A sock parade!']]],
+ treasure:['The raccoons’ treasure',6.6,[[0,'Three shiny things!'],[2.67,'The raccoons love their treasures!']]],
  mud:['A muddy clue',5.5,[[0,'Who left that muddy print?'],[2.55,'Look at those paws!']]],
  possum:['The apple visitor',5.8,[[0,'Shh… stay very still.'],[3.56,'Just checking the apple.']]],
  prism:['The ribbon',5.2,[[0,'Watch Chester reach for the ribbon.'],[2.5,'The side gate slides open!']]]
@@ -48,7 +49,7 @@ export function subtitle(id,t){
 }
 // Keep the original takeoffs, landings and footsteps. Add observation time to the holds.
 export function shotClock(id,t){
- const timing={bell:[.74,5,6.3],trust:[.52,5,7.15],basket:[.52,5,6.1],trade:[.72,5,6.17],mud:[.68,3,4.3],possum:[.32,4,4.86],socks:[.39,5,5.9]}[id]
+ const timing={bell:[.74,5,6.3],trust:[.52,5,7.15],basket:[.52,5,6.1],trade:[.72,5,6.17],mud:[.68,3,4.3],possum:[.32,4,4.86],treasure:[.39,5,5.9]}[id]
  if(id==='prism')return clamp(t-.76,0,3)
  if(!timing)return t
  const [start,original,stop]=timing

@@ -1,6 +1,8 @@
+import {shrub,rootFlare} from './wildflowers.js'
 // Fern Hollow. Geometry and habitat placement are seeded, so the same forest
 // can be used by the renderer, path planner, replay and offline illustrations.
 import * as T from './vendor/three.module.min.js'
+import {stem} from './wildflowers.js'
 import {Batch} from './scenery.js'
 import {seedRandom} from './sound.js'
 import {clamp,mix,ease} from './roster.js'
@@ -243,9 +245,9 @@ function wood(b,f,{x,y,z,s,kind,far},r){
    b.trunk(trunk,[x,y+s*.1,z],[bx,y+s*.46,bz],R,R*.72,10)
    b.trunk(trunk,[bx,y+s*.46,bz],[x,y+s*.86,z],R*.73,.04,8)
  }
- if(!far)for(let i=0;i<7;i++){
-   const a=TAU*i/7,h=R*(1.75+1.16*r())
-   b.trunk(trunk,[x,y+.55,z],[x+cos(a)*h,y-.02,z+sin(a)*h],R*.58,.026,5)
+ if(!far){
+   for(let i=0;i<7;i++)r()
+   rootFlare(b,x,y,z,R,trunk)
  }
  if(conifer){evergreen(f,x,y,z,s,r,far);return}
  if(!far&&birch){
@@ -287,12 +289,8 @@ function fern(f,x,y,z,S,r){
 }
 function bloom(f,x,y,z,r,c){
  const h=.13+r()*.24,d=.058+r()*.051
- f.leaf(0x658a32,x,y,z,1.2,.03,h,.016)
- for(let i=0;i<5;i++){
-   const a=TAU*i/5
-   f.leaf(c,x,y+h,z+.03,a,d,.045,.043)
- }
- f.shape('bloom',0xffb22f,x,y+h+.043,z+.03,.061,.05,.061)
+ const a=x*21+z*9
+ stem(f,x,y,z,h,.039*cos(a),.039*sin(a),d,c,a)
 }
 function undergrowth(f,b,z0,z1,r){
  const home=z0< -9
@@ -329,7 +327,7 @@ function undergrowth(f,b,z0,z1,r){
        const a=2.4*j
        const height=w*(.75+r()*.38)
        if(abs(x-6.6)<2.48&&z>1&&z<5.1)continue
-       f.shape('bloom',j%2?0x558343:0x407652,x+cos(a)*.38,y+.21,z+sin(a)*.38,w,height,w,.13,a,.09)
+       if(!j)shrub(f,x,y,z,w+.76,.28+height*.62,w+.76,14)
      }
    }
  }
@@ -859,7 +857,7 @@ function garden(b,f,r){
        b.box(cream,x,.59,z,.14,1.18,.14)
        b.box(0xffdf99,x,1.22,z,.198,.099,.198)
        const w=.54+r()*.9
-       f.shape('leaf',0x447346,x+(angle?side*.58:0),.35,z+(angle?0:side*.59),w*1.64,w*1.18,w,.026,x,.11)
+       shrub(f,x+(angle?side*.58:0),0,z+(angle?0:side*.59),w*1.64,.35+w*.59,w)
      }
    }
  }

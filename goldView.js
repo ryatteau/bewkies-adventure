@@ -4,17 +4,16 @@ import {performer} from './rescuePets.js'
 import {contacts} from './pets.js'
 import {rig} from './motion.js'
 import {Batch} from './scenery.js'
-import {hoop,length,clamp,obstacles} from './goldRun.js'
+import {length,clamp,obstacles} from './goldRun.js'
 const gold=0xffb81b,teal=0x098a93,cream=0xffedbc,red=0xe04730,wood=0x8e4826
 const wave=d=>Math.sin(2*Math.PI*d/length)
 const floor=d=>7+5*wave(d)**2-1.15*(1-Math.cos(2*Math.PI*d/length))
-const bend=d=>18*wave(d*2)+9*wave(d*4)
 const v=(x,y,z)=>new T.Vector3(x,y,z)
-function neighborhood(){
+function neighborhood({bend,leaves,grass,number}){
  const b=new Batch()
  for(let j=0;j<96;j++){
-  const d=j*10,x=bend(d),z=-d,river=d>=410&&d<=620
-  b.box(0x89b659,x,-.6,z,200,1,10.1)
+  const d=j*10,x=bend(d),z=-d,river=number===1?d>=410&&d<=620:(j+number*17)%96<22
+  b.box(grass,x,-.6,z,200,1,10.1)
   const next=bend(d+10),angle=-Math.atan((next-x)/10)
   b.box(river?0x41b6cd:0xeac080,(x+next)/2,0,z-5,river?28:6,.14,Math.hypot(next-x,10)+.7,0,angle)
   for(const s of [-1,1]){
@@ -31,7 +30,7 @@ function neighborhood(){
    }else{
     const h=6+3*Math.sin(j*7+s)
     b.pole(wood,u,h/2,z,.88,h)
-    for(let k=0;k<3;k++)b.shape('leaf',[0x498858,0x77aa4b,0xa0bc4b][k],u+k-1,h+k,z,6,5,5)
+    for(let k=0;k<3;k++)b.shape('leaf',leaves[k],u+k-1,h+k,z,6,5,5)
    }
    b.shape('leaf',0x598d67,u+s*30,0,z,34,23+13*Math.sin(j*4),24)
    if(j%4===0)b.orb(0xfff9eb,u+s*12,23+j%9,z,32,6,9)
@@ -59,8 +58,15 @@ export function goldView(canvas,models,i,pref){
  scene.background=new T.Color(0x8fd1ef);scene.fog=new T.FogExp2(0xb5dfef,.013)
  const sun=new T.DirectionalLight(0xffe5be,2.17);sun.position.set(6,13,5)
  scene.add(sun,new T.HemisphereLight(0xfff8ec,0xc5a486,2))
- const district=neighborhood(),copy=district.clone()
- copy.position.z=-length;scene.add(district,copy)
+ let district,copy,route
+ function changeRoute(course){
+  if(route===course.number)return
+  if(district){scene.remove(district,copy);district.geometry.dispose()}
+  route=course.number
+  scene.background.set(course.sky);scene.fog.color.set(course.sky)
+  district=neighborhood(course);copy=district.clone()
+  copy.position.z=-length;scene.add(district,copy)
+ }
  const sock=group(scene,2.7,9.91,0)
  for(let j=0;j<6;j++)shape(sock,new T.CylinderGeometry(.24-.02*j,.22-.02*j,.335,16),j%2?cream:red,.15+j*.32,0,0).rotation.z=Math.PI/2
  const pilot=group(scene),riders=new Map(),shared=new Set()
@@ -115,6 +121,8 @@ export function goldView(canvas,models,i,pref){
  })
  const shade=ell(scene,0x376b58,0,.13,0,1.7,.018,.78)
  function draw(f,mode,t,index=i){
+  changeRoute(f.course)
+  const {bend}=f.course
   const pose=rider(index)
   const ratio=innerWidth/innerHeight
   const scale=Math.min(devicePixelRatio,Math.sqrt((pref.low?490000:1360000)/(innerWidth*innerHeight)))
@@ -130,9 +138,13 @@ export function goldView(canvas,models,i,pref){
   pilot.position.copy(pos);pilot.position.y-=flying?.43:.29
   pilot.rotation.set(flying?f.vy*.023:0,flying?-a:-2.52,flying?bank:0,'YXZ')
   pose(t,{x:0,z:0,distance:0,equip:index===i?pref.equip:undefined,action:end?'paw':'idle',u:clamp(t/2,0,1),turn:flying?-f.vx*.04:.28,nod:.08*Math.sin(t*3)},pref.low,pref.less)
-  const fold=end?Math.sin(Math.PI*clamp((t-3)/3,0,1)):flying?Math.max(0,1-f.t*2):.15
-  arms.forEach((m,j)=>m.rotation.z=(j?1:-1)*(fold*1.83+.07))
-  cloth.rotation.x=end?-fold*.91:0
+  // Keep both wing tips outboard of the cockpit. Flex only a few degrees
+  // as lift falls away, then settle onto the deck without pitching the roots.
+  const land=clamp((t-2)/1.4,0,1)
+  const air=1-land*land*(3-2*land)
+  const flex=pref.less?0:flying?.055*(1-clamp(f.t*2,0,1)):
+   mode==='end'?.08*Math.sin(Math.PI*land)-.075*Math.sin(Math.PI*clamp((t-3.4)/.52,0,1)):0
+  arms.forEach((arm,j)=>arm.rotation.z=(j?1:-1)*(.07+flex))
   sock.visible=flying
   sock.rotation.y=t*1.1
   const lead=f.pip,gap=f.lead-f.d
@@ -142,14 +154,14 @@ export function goldView(canvas,models,i,pref){
   pip.pose(t,flying?.21*Math.sin(t*2):0,flying&&t%5<1?Math.sin(Math.PI*(t%5)):0,gap<6,end&&mode!=='picture'?1:0)
   shade.position.set(pos.x,.14,pos.z)
   for(const [j,m] of rings.entries()){
-   const r=hoop(f.n+j-1),dz=r.d-f.d
+   const r=f.hoop(f.n+j-1),dz=r.d-f.d
    m.visible=flying&&dz> -4&&dz<135
    m.position.copy(at(r.x,r.y,d+dz))
-   m.scale.setScalar(j===1?f.radius:2.15);m.rotation.z=t*.55
+   m.scale.setScalar(j===1?f.radius:f.course.radius);m.rotation.z=t*.55
    if(!j&&f.flash)m.visible=false
    if(!j)for(const p of m.children){p.material.transparent=true;p.material.opacity=clamp(1+dz/4,0,1)}
   }
-  obstacles(f.d,t).forEach((o,j)=>{
+  obstacles(f.d,f.t,f.course.blocks).forEach((o,j)=>{
    const m=dangers[j];m.position.copy(at(o.x,o.y,d+o.d-f.d))
    m.visible=flying&&Math.abs(o.d-f.d)<140
    if(o.type==='wheel')m.rotation.z=t*1.55
@@ -178,13 +190,12 @@ export function goldView(canvas,models,i,pref){
     pip.position.y-=.11*touch
    }
    if(end){
-    const air=1-clamp((t-2)/1.4,0,1)
     pilot.position.y+=air*1.14;pip.position.y+=air*1.14
     pilot.position.z-=air*2;pip.position.z-=air*2
     pip.rotation.y+=Math.PI*2*clamp(t/1.4,0,1)
-    pip.position.x-=.55*fold+.57*Math.sin(Math.PI*clamp(t/2,0,1))
+    pip.position.x-=.57*Math.sin(Math.PI*clamp(t/2,0,1))
     pip.position.y-=.32*Math.sin(Math.PI*clamp(t/2,0,1))
-    if(t>5.6)pilot.rotation.z=.09*Math.sin(t*15)
+
    }
    cam.position.set(.64,pilot.position.y+1.32,pilot.position.z+(ratio<1?5.35:4.04))
    cam.lookAt(.64,pilot.position.y+.94,pilot.position.z)
@@ -197,7 +208,7 @@ export function goldView(canvas,models,i,pref){
   const z=f.d%length+at.d-f.d
   const dir=v(u,vv,.5).unproject(cam).sub(cam.position)
   const p=cam.position.clone().addScaledVector(dir,(-z-cam.position.z)/dir.z)
-  return {x:p.x-bend(z),y:p.y-floor(z)}
+  return {x:p.x-f.course.bend(z),y:p.y-floor(z)}
  }
  return {draw,steer,dispose(){
   scene.traverse(m=>{if(m.geometry&&!shared.has(m))m.geometry.dispose();if(m.material&&m!==district&&m!==copy)m.material.dispose()})

@@ -1,3 +1,4 @@
+import {shrub} from './wildflowers.js'
 import * as T from './vendor/three.module.min.js'
 import {Batch,at,ivory,gold,navy,berry,turf} from './scenery.js'
 import {beds,boosts,height} from './coinRun.js'
@@ -28,7 +29,7 @@ export function garden(sc){
    b.pole(0x509348,x,.294,z,8.65,.29)
    for(let i=0;i<27;i++){
     const u=x+3.76*Math.cos(i*.233),v=z+3.76*Math.sin(i*.233)
-    b.shape('leaf',i%3?0x56983f:sage,u,.49,v,1.21,.85,1.23)
+    shrub(b,u,0,v,1.21,.94,1.23)
     detail.orb([0xf97158,ivory,gold][i%3],u,.902,v,.338)
     detail.orb(0xffc029,u,1.033,v,.133)
    }
@@ -66,13 +67,15 @@ export function garden(sc){
   b.box(j%2?0xc6844e:0xdb9852,x,height(x,0),0,.331,.093,5.63,0,0,x<-4?.201:-.201)
   for(const d of [-1,1])b.box(ivory,x,height(x,0)+.049,d*2.57,.33,.018,.11,0,0,x<-4?.201:-.201)
  }
- for(const [x,z] of boosts){
+ const pads=boosts.map(()=>{
+  const b=new Batch(),x=0,z=0
   b.box(0x208a79,x,.03,z,2.89,.024,2.17)
   for(const d of [-1,1]){
    b.orb(gold,x+d*.57,.051,z+.11,.71,.03,.58)
    for(let i=-1;i<=1;i++)b.orb(ivory,x+d*.57+i*.3,.053,z-.41+.13*Math.abs(i),.24,.03,.27)
   }
- }
+  const mesh=b.mesh();sc.add(mesh);return mesh
+ })
  b.box(0xac4831,-18,2.6,22.5,8,5.2,5).box(0x643f31,-18,5.23,22.5,9,.43,6)
  for(let i=-3;i<=3;i++)b.box(0xffe6b4,-18+i*.84,2.13,19.95,.803,4.32,.18)
  for(let j=0;j<13;j++)b.shape('cone',[0xfa6742,0x279e93,gold][j%3],-21+j*.5,3.74+.047*(j-6)**2,18,.51,.69,.1,0,0,Math.PI)
@@ -85,5 +88,7 @@ export function garden(sc){
  const water=at(spray.mesh(),14.4,0,-10,sc)
  const extras=detail.mesh()
  sc.add(b.mesh(),extras)
- return (t,low)=>{water.rotation.y=.51+.45*Math.sin(t*2);extras.visible=!low}
+ return (t,low,places)=>{
+  pads.forEach((p,i)=>p.position.set(places[i][0],0,places[i][1]))
+  water.rotation.y=.51+.45*Math.sin(t*2);extras.visible=!low}
 }

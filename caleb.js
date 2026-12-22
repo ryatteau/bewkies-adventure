@@ -140,52 +140,98 @@ function arms(root){
  }
 }
 
-function kettle(parent){
- const bowl=new Sculpt()
- bowl.skin([[.622,.082,.082],[.641,.191,.191],[.686,.289,.289],[.765,.37,.37],
- [.87,.423,.423],[.982,.447,.447],[1.04,.448,.448],[1.047,.429,.429],[.96,.419,.419]],
- (u,v,j)=>j===6?steel:j===1?0x454850:0x20202a,40).attach(parent)
- const b=new Batch()
+function griddle(parent){
+ const {width,depth,wing}=grillSpot
+ // Keep the cooking surface aligned with the spatula. The controls face the cook.
+ const controls=joint(parent,0,0,0)
+ controls.name='Griddle controls'
+ controls.rotation.y=Math.PI
+ const trim=new Batch()
+ const b=new Batch(),coal=0x252830,edge=0x50545d,plate=0x49423e,orange=0xff7626
+ const disc=(x,y,z,r,d,color,batch=b)=>batch.shape('rod',color,x,y,z,r,d,r,Math.PI/2)
+ // Lower rack, square tubing and caster forks.
+ b.box(coal,0,.365,0,1.26,.054,.684)
+ for(let i=-6;i<=6;i++)b.box(0x383b40,0,.394,.047*i,1.18,.006,.012)
+ for(const side of [-1,1]){
+   for(const end of [-1,1]){
+     const x=.59*side,z=.307*end
+     b.box(iron,x,.467,z,.078,.609,.078)
+     b.box(edge,x,.17,z,.102,.04,.101)
+     b.pole(steel,x,.144,z,.049,.038)
+     for(const f of [-1,1])b.box(edge,x+.018,.111,z+.034*f,.047,.092,.013,0,0,.32)
+     disc(x+.031,.071,z,.142,.058,0x14151c)
+     disc(x+.031,.071,z,.077,.065,edge)
+     disc(x+.031,.071,z,.031,.091,steel)
+   }
+   const u=side*(width+wing)/2
+   b.box(iron,u,.9,0,wing,.075,.69)
+   b.box(edge,u,.941,0,wing,.009,.687)
+   b.box(coal,u,.948,0,wing-.022,.01,.668)
+   b.bar(edge,[side*.65,.692,0],[side*1.022,.892,0],.041)
+   for(const j of [-1,1])disc(u+.177*j,.9,.349,.019,.012,steel)
+ }
+ // One solid seasoned steel plate with a low splash guard and open cook's edge.
+ b.box(coal,0,.804,0,width,.32,depth)
+ b.box(edge,0,.962,0,width+.012,.025,depth+.018)
+ b.box(0x15161b,0,.995,0,width-.04,.05,depth-.052)
+ b.box(plate,0,1.04,0,width,.04,depth)
+ b.box(0x81624a,0,1.071,.381,width,.084,.018)
+ for(const side of [-1,1]){
+   b.box(0x765540,.671*side,1.075,0,.018,.078,depth)
+   b.box(0xb69370,.671*side,1.116,0,.019,.006,depth)
+ }
+ for(let j=-5;j<=5;j++)b.box(0x06070b,j*.111,.995,.367,.064,.021,.008)
+ // Four burner dials, orange indicators and enamel heat markings.
+ for(const x of [-.405,-.135,.135,.405]){
+   disc(x,.837,.401,.156,.028,0x111219,trim)
+   disc(x,.837,.427,.125,.046,edge,trim)
+   disc(x,.837,.456,.106,.018,iron,trim)
+   disc(x,.837,.468,.071,.009,0x60616a,trim)
+   for(let i=0;i<=12;i++){
+     const a=-.44+i*.345
+     trim.box(i<3?orange:steel,x+.091*Math.sin(a),.837+.091*Math.cos(a),.393,.006,.015,.008,0,0,-a)
+   }
+   trim.box(orange,x+.01,.885,.47,.013,.036,.01,0,0,-.22)
+ }
+ disc(-.592,.824,.408,.07,.04,iron,trim);disc(-.592,.824,.43,.039,.01,orange,trim)
+ trim.shape('ring',steel,.588,.831,.41,.071,.086,.88)
+ trim.box(steel,.588,.862,.402,.076,.026,.024)
+ trim.box(edge,0,.692,.396,.72,.076,.019)
+ const label=document.createElement('canvas');label.width=512;label.height=64
+ const ctx=label.getContext('2d')
+ ctx.fillStyle='#ff7928';ctx.font='900 56px Arial';ctx.textAlign='center'
+ ctx.fillText('BLACKSTONE',256,52)
+ const map=new T.CanvasTexture(label);map.colorSpace=T.SRGBColorSpace
+ const badge=new T.Mesh(new T.PlaneGeometry(.57,.071),new T.MeshBasicMaterial({map,transparent:true}))
+ badge.position.set(0,.692,.407);controls.add(badge,trim.mesh())
+ // Pressed vents and fasteners on the back of the burner housing.
+ for(const x of [-.45,-.15,.15,.45]){
+   for(let j=-2;j<=2;j++){
+     b.box(0x101219,x+j*.045,.819,.392,.021,.088,.005)
+     b.box(edge,x+j*.045,.865,.395,.024,.005,.011)
+   }
+ }
+ for(const x of [-.636,.636])for(const y of [.69,.916])b.orb(edge,x,y,.39,.021)
+ // Tongs hang from the side shelf, clear of the food.
+ b.bar(steel,[-1.15,.90,0],[-1.197,.90,0],.022)
  for(const s of [-1,1]){
-   b.bar(steel,[s*.302,.105,.129],[s*.22,.742,.103],.039)
-   b.shape('ring',iron,s*.302,.108,.129,.193,.193,.52,0,Math.PI/2)
-   b.orb(steel,s*.302,.108,.129,.051,.134,.134)
-   for(const z of [-.127,.127])b.bar(steel,[s*.4,.963,z],[s*.524,.986,z],.023)
-   b.bar(iron,[s*.524,.986,-.145],[s*.524,.986,.145],.054)
-   b.bar(steel,[0,.18,-.302],[s*.292,.18,.129],.014)
+   b.bar(steel,[-1.18,.90,0],[-1.18,.505,.068*s],.018)
+   b.bar(leather,[-1.18,.848,.009*s],[-1.18,.674,.039*s],.031)
+   b.orb(steel,-1.18,.488,.064*s,.047,.102,.04)
  }
- b.bar(steel,[0,.698,-.218],[0,.014,-.33],.041)
- b.pole(steel,0,.54,0,.312,.069)
- b.bar(steel,[-.302,.108,.129],[.302,.108,.129],.023)
- b.pole(iron,0,.925,0,.844,.071)
- for(let i=0;i<48;i++){
-   const a=i*2.4,r=.053*Math.sqrt(i)
-   b.orb(i%4?0x503b34:0xee5b27,Math.sin(a)*r,.966,Math.cos(a)*r,.106,.068,.102)
- }
- for(let i=-9;i<=9;i++){
-   const z=i*.045,d=Math.sqrt(.43**2-z*z)
-   b.bar(0x8b8a87,[-d,1.052,z],[d,1.052,z],.014)
- }
- b.shape('ring',steel,0,1.046,0,.943,.943,.356,Math.PI/2)
- // Hinged tongs hang from the rail beside the grate.
- for(const s of [-1,1]){
-   b.bar(steel,[-.526,.999,0],[-.526,.53,.068*s],.019)
-   b.bar(leather,[-.526,.916,.012*s],[-.526,.737,.039*s],.033)
-   b.orb(steel,-.526,.501,.064*s,.047,.102,.04)
- }
- for(const z of [.166,.256]){
-   b.orb(0xba4920,.016,1.115,z,.426,.097,.089)
-   for(let j=-2;j<=2;j++)b.box(0x74361c,.016+j*.061,1.158-.003*j*j,z,.013,.008,.063,0,.23)
+ for(const z of [.17,.278]){
+   b.orb(0xda642c,-.334,1.104,z,.43,.09,.09)
+   for(let j=-2;j<=2;j++)b.box(0x863819,-.334+j*.065,1.146-.003*j*j,z,.012,.008,.051,0,.23)
  }
  parent.add(b.mesh())
  const patty=new Batch()
  patty.pole(0x783318,0,0,0,.224,.058)
  for(const s of [-1,1])for(let j=-2;j<=2;j++)
    patty.box(0x452017,.036*j,.029*s,0,.012,.006,.206-.014*j*j)
- const burgers=[[-.171,-.022],[.141,-.157],[.236,.031]].map(([x,z])=>{
+ const burgers=[[-.171,-.022],[.26,-.14],[.39,.135],[.073,.169]].map(([x,z])=>{
    const m=patty.mesh();m.position.set(x,1.09,z);parent.add(m);return m
  })
- const shade=shadow(1.26,1.14,.62)
+ const shade=shadow(2.23,1.22,.65)
  shade.position.y=.006;parent.add(shade)
  return burgers[0]
 }
@@ -199,7 +245,7 @@ export function barbecue(scene){
    part.scale.setScalar(scale)
  }
  clothes(caleb)
- const face=portrait(caleb),reach=arms(caleb),burger=kettle(grill)
+ const face=portrait(caleb),reach=arms(caleb),burger=griddle(grill)
  const shade=shadow(1.23,.89,.6)
  shade.position.y=.005;caleb.add(shade)
  let greeted
@@ -210,11 +256,12 @@ export function barbecue(scene){
    const u=t%5.2,attention=Math.max(down,bump(t-(greeted??t),0,.46,1.31,2.1))
    face(t,attention,down)
    const lift=.168*bump(u,.88,1.61,2.08,2.94)
-   const retract=.115*(1-bump(u,.24,.89,2.95,3.65))
-   reach(t,lift,retract)
+   const retract=.23*(1-bump(u,.24,.89,2.95,3.65))
+   const slide=1-ease(.04,.23,retract)
+   reach(t,lift-.013*(1-slide),retract)
    // The patty leaves the blade briefly and lands flipped on the same spot.
    const flip=Math.min(1,Math.max(0,(u-1.61)/.47))
-   burger.position.y=1.116+lift+.169*4*flip*(1-flip)-.026*ease(0,.1,retract)
+   burger.position.y=1.093+.025*slide+lift+.169*4*flip*(1-flip)
    burger.rotation.x=Math.PI*flip
  }
  caleb.act(0)

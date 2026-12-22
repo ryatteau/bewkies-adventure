@@ -1,4 +1,6 @@
 // Optional doghouse quest. Times, hazards and landings all use the same clock.
+import {seedRandom} from './sound.js'
+import {pages} from './doghouse.js'
 export const doorstep={id:'crossing',x:20.6,z:7.19,text:'Enter doghouse',pet:-1}
 const gardenDoor={...doorstep,z:5.36}
 export const lanes=[
@@ -15,7 +17,13 @@ export function atDoor(p){
  if(p.z<=5.43&&p.z>3.67)return gardenDoor
 }
 export class Crossing{
- constructor(){
+ constructor(level=1){
+   this.level=level;this.bumps=0
+   const tier=Math.min(5,level-1),rng=seedRandom(Math.imul(level,2654435761))
+   const side=level%2?1:-1
+   this.toys=toys.map(o=>({...o,x:level===1?o.x:Math.sign(o.x)*side*(1+Math.floor(rng()*Math.min(3,tier+1)))}))
+   this.lanes=lanes.map(l=>({...l,offset:tier?rng()*5:l.offset,
+    speed:l.speed*(1+tier*(l.log?.066:.079))*(l.log?(level%3===0?-1:1):side)}))
    this.t=this.x=this.row=this.count=0;this.yaw=Math.PI
    this.safe=[0,0];this.phase='enter';this.notice='';this.until=0
  }
@@ -42,7 +50,7 @@ export class Crossing{
    this.hop={start:this.t,x:this.x,row:this.row,to,end:x}
  }
  retry(g,why){
-   this.hop=this.buffer=null
+   this.bumps++;this.hop=this.buffer=null
    this.x=this.safe[0];this.row=this.safe[1]
    this.reset=this.t+.28;this.say(why);g.fx('tap')
  }
@@ -59,15 +67,17 @@ export class Crossing{
      this.x=h.x+(h.end-h.x)*u;this.row=h.row+(h.to-h.row)*u
      if(u<1)return
      this.x=h.end;this.row=h.to;this.hop=null
-     const toy=toys[this.count]
+     const toy=this.toys[this.count]
      if(toy&&this.row===toy.row&&this.x===toy.x){
        this.count++;this.safe=[this.x,this.row];g.fx('squeak')
      }
      if(this.row===8){
+       this.points=Math.max(10,1000+this.level*50-Math.round(this.t*5)-this.bumps*50)
+       g.arcade.record('post',this.level,this.points,true,this.t,this.bumps)
        this.phase='won';g.s.goldenPaw=true;g.save();g.fx('win');g.page('crossing');return
      }
    }
-   const lane=lanes.find(l=>l.row===this.row)
+   const lane=this.lanes.find(l=>l.row===this.row)
    if(lane){
      const distance=Math.min(...[0,1,2].map(i=>Math.abs(laneX(lane,this.t,i)-this.x)))
      if(lane.log){
@@ -79,20 +89,27 @@ export class Crossing{
    if(this.buffer){const dir=this.buffer;this.buffer=null;this.step(dir)}
  }
 }
-export function leaveCrossing(g){
- g.crossing=null;g.page('play');g.resetCamera=true;g.save()
+export function postMenu(c,records){
+ const scores=['scores','My scores'],exit=['exit','Doghouse games']
+ if(c.phase==='records')return [['again','Play this level'],...pages(c.page,records),['return','Back']]
+ if(c.phase==='won')return [['advance','Next level · '+(c.level+1)],['again','Try again'],scores,exit]
+ return [['resume','Keep playing'],exit,...(records.length?[scores]:[])]
 }
 export function crossingInput(g,a){
  const c=g.crossing
- if(c.phase==='won'){
-   if(['ok','back','pause','exit'].includes(a))leaveCrossing(g)
-   return
- }
- if(c.phase==='pause'){
-   if(Object.hasOwn(steps,a)){g.focus=1-g.focus;g.fx('next');return}
-   if(a==='back'||a==='exit'||(a==='ok'&&g.focus===1))leaveCrossing(g)
-   else if(a==='ok'||a==='resume'||a==='pause'){c.phase='run';g.page('crossing')}
-   return
+ if(['won','pause','records'].includes(c.phase)){
+   const list=postMenu(c,g.arcade.post)
+   if(Object.hasOwn(steps,a)){g.focus=(g.focus+list.length+(['left','up'].includes(a)?-1:1))%list.length;g.fx('next');return}
+   if(a==='ok')a=list[g.focus][0]
+   if(a==='back'||a==='pause')a=c.phase==='records'?'return':a==='pause'&&c.phase==='pause'?'resume':'exit'
+   if(!list.some(([id])=>id===a))return
+   if(a==='exit'){g.crossing=null;g.page('doghouse');g.resetCamera=true;return}
+   if(a==='resume')c.phase='run'
+   if(a==='scores'){c.page=Math.min(c.level,g.arcade.post.length);c.from=c.phase;c.phase='records'}
+   if(a==='earlier'||a==='later')c.page+=a==='earlier'?-1:1
+   if(a==='return')c.phase=c.from
+   if(a==='advance'||a==='again')g.crossing=new Crossing(c.phase==='records'?c.page:c.level+Number(a==='advance'))
+   g.page('crossing');return
  }
  if(a==='pause'||a==='back')g.pause()
  else c.step(a)

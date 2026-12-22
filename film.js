@@ -193,10 +193,11 @@ export function cinema({g,actor,b,t,ft:q,id,nut,red,hand,otis,anim}){
    if(steady&&portrait)return [[x,3.42,30.86],[x,.76,35.4],103]
    return [[x+1.36,1.41,steady?30.93:32.71],[x,.76,35.4],portrait?(steady?86:62):48]
  }
- if(id==='socks'||id==='trade'){
-   actor.forEach((a,i)=>put(a,19.1+1.14*i,23.32,0))
-   if(id==='trade')return [[20.79,1.37,24.24],[20.7+.29*ease(1.42,2.4,q),.628,26.02],portrait?102:61]
-   return [[21,1.44,24.12],[21.03,.56,26.17],portrait?116:67]
+ if(id==='treasure'||id==='trade'){
+   const {x,z}=by.trade
+   actor.forEach((a,i)=>put(a,x-1.9+1.14*i,z-2.68,0))
+   if(id==='trade')return [[x-.21,1.37,z-1.76],[x-.3+.29*ease(1.42,2.4,q),.628,z+.02],portrait?102:61]
+   return [[x,1.44,z-1.88],[x+.03,.56,z+.17],portrait?116:67]
  }
  if(id==='juke'){
    const {x,z}=by.juke
@@ -212,6 +213,7 @@ export function cinema({g,actor,b,t,ft:q,id,nut,red,hand,otis,anim}){
    const x=steady?-6.91:-6.9+.66*Math.sin(t*.33)
    return [[x+1.22,1.13,33.51],[steady?-6.9:-6.9+.88*Math.sin(t*.33),.392,steady?35.93:35.93+.556*Math.cos(t*.33)],portrait?(steady?106:67):steady?50:39]
  }
+ if(id==='feedHens')return [[36.78,1.07,11.63],[36.78,.27,9.96],portrait?101:44]
  if(id==='hens')return [[36.77,.995,11.69],[36.77,.499,9.629],portrait?98:47]
  if(id==='mud'){
    put(b,17.14,27.51,.57);put(k,15.17,28.85,.6);put(c,16.31,27.49,.78)

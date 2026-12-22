@@ -123,12 +123,13 @@ export function brownHen(o,near){
  return (t,m,h,a,hop)=>{
    details(o,near(o));blink(t+.47)
    const lift=hop?.flight||0,brace=(hop?.load||0)+(hop?.land||0),spread=hop?.spread||0
-   const peck=Math.max(0,cos(2.28*t))**8*(hop?.19:.61)
-   neck.rotation.set(a+peck+.13*brace,h,.032*sin(t))
-   head.rotation.x=.09+.35*peck-.12*lift
+   const bite=hop?.bite??0
+   const peck=hop?.bite!=null?0:Math.max(0,cos(2.28*t))**8*(hop?.19:.61)
+   neck.rotation.set(a+peck+.13*brace+1.4*bite,h,.032*sin(t))
+   head.rotation.x=.09+.35*peck-.12*lift-.59*bite
    jaw.rotation.x=.036+.39*Math.max(0,sin(7*t))**6
    body.position.y=.512-.091*brace+.017*lift+.009*sin(t*4)
-   body.rotation.set(.21*brace-.135*lift,0,.07*m*sin(9*t))
+   body.rotation.set(.55*bite+.21*brace-.135*lift,0,.07*m*sin(9*t))
    for(const {s,leg,wing} of limbs){
     const swing=s*sin(t*9)
     leg.position.y=.08*lift+.092*m*Math.max(0,swing)

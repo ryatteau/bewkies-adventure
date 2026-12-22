@@ -7,8 +7,9 @@ export function coinHud(c,g,{box,dot,label,line,sticker,button,pill,badge,key,sk
  const list=choices(q),confirm=touch?'':key+'   '
  if(list.length){
   const invite=!q.paused&&phase==='invite',result=!q.paused&&phase==='results'
-  const title=q.paused?'A little break':invite?'Drive the car?':result?winners(q).length>1?'Shared first place!':petNames[winners(q)[0].id]+' wins!':'Ten paw coins!'
-  const sub=q.paused?(q.manual?'Hold gas to move':'Steer and your car goes!'):invite?'Steer through gold coins. Most coins wins!':result&&q.best?'New best for '+petNames[p.id]+'!':q.first?'Brass paw hubcap earned!':'What a drive!'
+  const row=!q.paused&&phase==='records'&&q.records[q.page-1]
+  const title=row?'My scores · Level '+q.page:q.paused?'A little break':invite?'Drive the car?':result?winners(q).length>1?'Shared first place!':petNames[winners(q)[0].id]+' wins!':'Ten paw coins!'
+  const sub=row?row.runs+(row.runs===1?' race':' races')+' · '+row.wins+(row.wins===1?' win':' wins')+' · Best '+row.best+' coins':result?'Level '+q.level+' · Best '+q.records[q.level-1].best+' coins'+(g.arcade.temporary?' · Temporary':''):q.paused?(q.manual?'Hold gas to move':'Steer and your car goes!'):invite?'Steer through gold coins. Most coins wins!':q.first?'Brass paw hubcap earned!':'What a drive!'
   const bw=Math.min(W-26,526),bh=large?69:58
   const h=127+list.length*(bh+12)+(result?123:0),y=invite?H-h-16:(H-h)/2
   if(!invite)box(mid,H/2,W,H,0,'#08273177')
@@ -23,7 +24,7 @@ export function coinHud(c,g,{box,dot,label,line,sticker,button,pill,badge,key,sk
      label((i===0?'You':petNames[o.id])+' '+o.score,x,y+192,21,ink,900,'',0,bw*.2)
     })
   }
-  list.forEach(([a,txt],i)=>button([a,invite?['🏁','🚗','↩'][i]:({resume:'▶',exit:'↩',throttle:'🚗',help:'💡',again:'🔄',more:'🚗'})[a],(i===g.focus?confirm:'')+txt],mid,y+112+(result?123:0)+bh/2+i*(bh+12),bw-56,bh,i===g.focus))
+  list.forEach(([a,txt],i)=>button([a,({race:'🏁',solo:'🚗',scores:'🏆',earlier:'◀',later:'▶',repeat:'🔄',return:'↩',advance:'⭐',resume:'▶',exit:'↩',throttle:'🚗',help:'💡',again:'🔄',more:'🚗'})[a],(i===g.focus?confirm:'')+txt],mid,y+112+(result?123:0)+bh/2+i*(bh+12),bw-56,bh,i===g.focus))
   if(invite){
    const best=g.s.bests?.[p.id]
    pill(petNames[p.id]+'  •  '+tricks[p.id]+(best?'  •  Best '+best:''),mid,44,Math.min(W-38,419))
@@ -49,6 +50,7 @@ export function coinHud(c,g,{box,dot,label,line,sticker,button,pill,badge,key,sk
    const x=W-122,y=191
    box(x,y,201,166,24,'#10373edd',paper,3)
    for(const [u,l] of beds)dot(x+u*4,y+l*4,18,'#62915d')
+   for(const [u,l] of q.pads)dot(x+u*4,y+l*4,5,'#43dfdf')
    for(const a of q.coins)if(!a.wait)dot(x+a.x*4,y+a.z*4,a.bonus?4:2.1,gold)
    for(const o of [...q.cars].reverse()){
     const u=x+o.x*4,l=y+o.z*4

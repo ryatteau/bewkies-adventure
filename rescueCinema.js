@@ -6,7 +6,7 @@ export const dialogue=[
  ['Sniff, sniff… a puppy!',2.3,'Her tracks lead up the hill.'],
  ['From up here I can see…',2.43,'Tents! Let’s check the camp.'],
  ['Is that a puppy in my sock?',2.22,'Oh, squirrel! That’s a silly sleeping bag.'],
- ['Made it! Everyone dry?',2.56,'Well… almost everyone.'],
+ ['Come on, friends!',2.5,'Across we go!',6.8,'See you on the trail!'],
  ['Tip-tap. Tip-tap. Just raindrops?',2.8,'Shhh! I hear a little whimper.'],
  ['Whew! I just fit.',2.56,'Follow those little lights!'],
  ['It’s okay, little one. Here’s your bunny.',3.45,'A kiss! Let’s go find your family.'],
@@ -43,10 +43,10 @@ export function sequence({id,t,pet=0}){
    break
   }
   case 1:{
-   eye=[-1+u*.27,1.35-u*.34,8.1];aim=[-4,.49,9.08]
-   const p=run(0,-4,7.86,-4,8.73,.1,1.24,'sniff')
+   eye=[-1.04-.48*beat(.65,1.95),1.24-u*.32,8.19];aim=[-4,.49,8.99]
+   const p=run(0,-4,7.86,-4,8.62,.1,1.24,'sniff')
    p.u=time(1.24,3.14);if(t>3.12){p.action='wag';p.tilt=.19*beat(3.1,3.5)}
-   put(1,-4.48,9.79,.67*pi,'sit').turn=.44*beat(3.2,4)
+   put(1,-4.48,pet===3?10.16:9.94,.67*pi,'sit').turn=.44*beat(3.2,4)
    break
   }
   case 2:{
@@ -67,14 +67,35 @@ export function sequence({id,t,pet=0}){
    break
   }
   case 4:{
-   eye=[3.34,4.16-u*.5,39.29-u*.7];aim=[0,.5,34.12+beat(.35,4.25)*3.49]
+   // Track the whole party from the bank. Two staggered files leave
+   // enough room for the largest dog in either lane.
+   const travel=beat(2.1,7.1),focus=beat(7,9.5)
+   const center=30.55+7.95*travel+.4*focus
+   eye=[1.3*travel+2.7*Math.sin(travel*pi),3.32+.86*Math.sin(travel*pi)-1.45*focus,center+4.94-1.54*focus]
+   aim=[0,.45,center]
    for(let i=0;i<4;i++){
-     const q=run(i,i%2?.61:-.61,32.65+i*.74,i%2?.61:-.61,36.43+i*.74,.13+(3-i)*.21,3.44+(3-i)*.33)
-     if(i===3){
-       q.shake=Math.sin((t-2.56)*23)*beat(2.56,2.73)*(1-beat(3.14,3.58))
-       q.tilt=.23*beat(3.58,4.16)
-       q.turn=.49*beat(3.46,4.03)
-     }else q.turn=(i%2?-.33:.55)*beat(2.62+i*.14,3.32+i*.14)
+     const lead=i===3,side=i%2?1:-1,lane=.61*side
+     const start=31.35-(3-i)*.72,end=[37.72,38.16,38.64,38.9][i]
+     const a=2.08+(3-i)*.16,b=6.26+(3-i)*.24
+     const enter=beat(.03+i*.18,2.02+(2-i)*.2),cross=beat(a,b)
+     const away=lead?0:beat(b+.13,9.42-i*.12)
+     const dx=lead?0:side*6.34,dz=lead?0:i===2?.22:-.14
+     const dest=i===0?-5.8:side*7.2,forward=i===0?6:i===1?2.53:3.65
+     const gather=lead?beat(1.57,a+.42):enter
+     const spread=lead?-lane:i===0?.18:side*.47
+     const x=dx*(1-enter)+lane*gather+spread*beat(b-.95,b)+(dest-lane-spread)*away
+     const z=start+dz*(1-enter)+(end-start)*cross+forward*away
+     const yaw=lead?-.99*beat(.1,.85)*(1-beat(1.34,2)):
+       Math.atan2(lane-dx,-dz)*(1-beat(a-.6,a))+Math.atan2(dest-lane,forward)*beat(b-.25,b+.35)
+     const gait=Math.min(1,Math.sin(pi*cross)*3+Math.sin(pi*away)*4+(lead?0:Math.sin(pi*enter)*3))
+     const q=put(i,x,z,yaw,gait>.02?'run':'wag',1)
+     q.distance=(lead?0:Math.hypot(lane-dx,dz)*enter)+(end-start)*cross+Math.hypot(dest-lane,forward)*away
+     q.gait=gait
+     if(lead){
+       q.shake=Math.sin((t-6.42)*23)*beat(6.42,6.63)*(1-beat(7,7.34))
+       q.turn=-.6*beat(7.12,7.63)+1.2*beat(7.75,8.58)-.6*beat(8.7,9.4)
+       q.tilt=.2*beat(7.27,7.61)*(1-beat(8.6,9.2))
+     }
    }
    break
   }

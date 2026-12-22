@@ -70,7 +70,7 @@ function ribbonToy(scene){
  }
 }
 
-export function life(scene,models){
+export function life(scene,models,raccoons){
  prepareCast(models)
  const guard=animal(scene,'guard',.582),friend=welcome(scene)
  const {caleb:baker,grill}=barbecue(scene)
@@ -102,7 +102,7 @@ export function life(scene,models){
  const music=build(scene,14,.64,24.86,b=>b.pole(leaf,0,0,0,.15,.427).orb(leaf,0,.166,0,.149).orb(leaf,.03,-.191,0,.19).orb(gold,0,.298,0,.052))
  const bedToy=build(scene,4,.24,26,rope)
  const ribbon=ribbonToy(scene)
- const branch=district(scene)
+ const branch=district(scene,raccoons)
  // Walk around the hedge on the dry side. Parameterize by travelled distance
  // to drive a stride of the same length at every frame rate.
  const lane=[[12.86,21],[15.34,17.52],[18.44,16.59],[19.23,12.63],[19.21,9.43],[22.41,8.61]]

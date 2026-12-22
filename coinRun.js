@@ -20,24 +20,30 @@ export function clearLine(a,b,r=5.18){return beds.every(([x,z])=>swept(a,b,pt(x,
 function open(p){return Math.abs(p.x)<21&&Math.abs(p.z)<17&&clearLine(p,p)}
 const circuit=[[-18,13],[-18,0],[-17,-13],[0,-15],[17,-13],[18,0],[17,13],[0,15]].map(a=>pt(...a))
 const junctions=[...circuit,pt(0,0)]
-function seed(){
+function seed(level,tier){
  const coins=[]
  for(const [x,z,dx,dz,n] of [[-18,10,0,-2.3,5],[-18,-5,.35,-3,4],[-13,-15,4.8,0,6],[18,-12,0,4.7,6],[14,15,-5,0,6],[-12,0,3.1,0,9],[0,-11,0,4.5,6]]){
    for(let i=0;i<n;i++){
-    const bend=.68*Math.sin(i*1.24)
+    const bend=(.68+tier*.22)*Math.sin(i*1.24+(level-1)*2.4+x*tier)
     coins.push(pt(x+i*dx+(dz?bend:0),z+i*dz+(dx?bend:0)))
    }
  }
+ if(tier)for(const p of coins){
+   if(level%2===0)p.x*=-1
+   if(level%4<2)p.z*=-1
+ }
  return coins
 }
-export function start(pet,solo=false,random=Math.random){
+export function start(pet,solo=false,random=Math.random,level=1){
+ const tier=Math.min(5,level-1)
+ const pads=[boosts,[[0,-8],[-18,6]],[[18,4],[0,9]],[[9,0],[-18,-9]],[[0,-5],[12,15]],[[18,-4],[-11,-15]]][(level-1)%6]
  const ids=[pet,...[0,1,2,3].filter(i=>i!==pet)]
  const cars=ids.slice(0,solo?1:4).map((id,i)=>({
   id,x:[-18,-15.4,-20.5,-18][i],z:[13,14.6,14.6,16][i],yaw:Math.PI,
   speed:0,travel:0,turn:0,score:0,boost:0,guard:0,skill:0,cool:0,stall:0,drift:0,
   plan:i,think:random()*.22,bias:random(),target:circuit[1],reverse:0,pad:0
  }))
- return {cars,coins:seed(),solo,elapsed:0,clock:90,fx:[],contacts:new Set(),dash:0}
+ return {cars,level,tier,pads,coins:seed(level,tier),solo,elapsed:0,clock:90,fx:[],contacts:new Set(),dash:0}
 }
 function hunt(q,c){
  let best=-Infinity,goal
@@ -66,7 +72,7 @@ export function recover(q,c,flip=false){
 function rival(q,c,dt){
  c.think-=dt
  if(c.think<=0){
-  c.think=.27+c.bias*.16
+  c.think=.27-.026*q.tier+c.bias*.16
   let a=hunt(q,c)
   const options=(c.plan===1?circuit:junctions).filter(v=>dist(c,v)>3&&clearLine(c,v))
   const cost=v=>Math.abs(wrap(facing(c,v)-c.yaw))*7+dist(c,v)*.22
@@ -76,7 +82,7 @@ function rival(q,c,dt){
   if(q.elapsed>2+c.bias*3&&Math.abs(wrap(facing(c,c.target)-c.yaw))<.7)useTrick(q,c)
  }
  const turn=wrap(facing(c,c.target)-c.yaw)
- return [clip(-turn*1.75),Math.abs(turn)>1?.16:.57+.24*c.bias]
+ return [clip(-turn*1.75),Math.abs(turn)>1?.16:.57+.044*q.tier+.20*c.bias]
 }
 function drive(q,c,dt,x,y,manual){
  for(const k of ['skill','cool','guard','boost','pad','happy'])c[k]=Math.max(0,(c[k]||0)-dt)
@@ -108,7 +114,7 @@ function drive(q,c,dt,x,y,manual){
  if(hit&&dist(c,prev)<dt*1.25&&Math.abs(c.speed)>2)c.stall+=dt
  else c.stall=0
  if(c.stall>.96){recover(q,c);return}
- if(!c.pad&&boosts.some(([x,z])=>Math.hypot(c.x-x,c.z-z)<1.48)){
+ if(!c.pad&&q.pads.some(([x,z])=>Math.hypot(c.x-x,c.z-z)<1.48)){
   c.pad=2;c.boost=1.2;if(!c.plan)q.sound('zoom')
  }
  if(active(3)&&(!c.trail||c.trail.wait||!clearLine(c,c.trail)))c.trail=hunt(q,c)

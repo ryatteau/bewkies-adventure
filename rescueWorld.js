@@ -1,7 +1,8 @@
+import {clump} from './wildflowers.js'
 import {huntDisplay} from './pip.js'
 import * as T from './vendor/three.module.min.js'
 import {forest} from './forest.js'
-import {Batch} from './scenery.js'
+import {Batch,shade} from './scenery.js'
 import {byId,finds} from './rescueTrail.js'
 import {ease,mix,clamp} from './roster.js'
 import {sequence} from './rescueCinema.js'
@@ -57,14 +58,10 @@ function collectible(b,id,x=0,y=0,z=0){
  }
 }
 function wild(b,x,z,h,flowers=false,base=0){
+ if(flowers)return clump(b,x,base,z,h,flowers==='clue')
  for(let i=0;i<14;i++){
    const a=i*2.4,l=h*(.74+.24*sin(i*14))
-   if(flowers&&i%3===0){
-     const X=x+.39*sin(a),Z=z+.39*cos(a)
-     b.bar(green,[x,base,z],[X,l+base,Z],.019)
-     for(let j=0;j<5;j++)b.shape('bloom',i%2?cream:pink,X+.067*sin(j*1.26),l+base,Z+.067*cos(j*1.26),.108,.071,.104)
-     b.shape('bloom',gold,X,l+.027+base,Z,.091,.086,.091)
-   }else b.shape('leaf',i%2?0x467839:green,x+l*.37*sin(a),l*.36+base,z+l*.37*cos(a),.107,l*1.15,.047,.81,a)
+   b.shape('leaf',i%2?0x467839:green,x+l*.37*sin(a),l*.36+base,z+l*.37*cos(a),.107,l*1.15,.047,.81,a)
  }
 }
 function campingPack(b){
@@ -145,8 +142,26 @@ function trail(b){
    b.bar(bark,[-1.44,.02,7.73],[-1.44+(i-1)*.11,.02,7.94],.032)
    b.orb(bark,-2.77,.019,6.48+i*.181,.204,.021,i===1?.072:.167)
  }
- wild(b,-3.8,9.55,.46,true)
- for(let i=0;i<7;i++)b.orb(gold,-3.98+i*.048,.236,9.1,.08,.445,.063,.22,0,.49-i*.17)
+ wild(b,-3.8,9.55,.46,'clue')
+ // A curled lock of honey-coloured fur caught on the low stems.
+ for(let i=0;i<122;i++){
+   const a=i*2.4,w=.052*Math.sqrt(i/122),length=.165+.055*sin(i*15)
+   const tint=new T.Color([0xe38a21,0xffcd59,0xffac26,0xffdf8b][i%4])
+   for(let j=0;j<=8;j++){
+     const t=j/8,k=b.v.length/3
+     const r=.006*(1-.96*t*t)
+     const x=-3.72+w*cos(a)*(1+.58*t)+.041*sin(4*t+i*.03)
+     const y=.067+length*t+w*sin(a)*.56+.03*sin(4*t)
+     const z=9.4-.16*t-.082*sin(pi*t)+w*sin(a)*.55
+     for(const side of [-1,1]){
+       b.v.push(x+side*r*.45,y,z+side*r)
+       b.n.push(.81,.54,-.226)
+       const f=.61+.51*t
+       b.c.push(tint.r*f,tint.g*f,tint.b*f)
+     }
+     if(j)b.i.push(k-2,k-1,k,k,k-1,k+1,k,k-1,k-2,k+1,k-1,k)
+   }
+ }
  for(const [x,z,h,w] of [[-5.65,12.43,1.6,.74],[-6,15,.63,1.1],[-6,16,1.26,1.09]]){
    b.pole(oak,x,h/2,z,w,h)
    b.pole(0xf3ba70,x,h,z,w*.84,.01)
@@ -294,6 +309,7 @@ export function world(scene){
    return m
  }
  const sections=[trail,camp,hollow,meadow].map(f=>prop(woods,f.name,f))
+ shade(woods,-3.8,9.55,.89,.79,.48,.022)
  const pack=prop(woods,'Camping backpack',campingPack)
  pack.position.set(-4.52,0,18.4)
  const centers=[10,23,47,64]

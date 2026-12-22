@@ -1,11 +1,11 @@
 import {stories,visitStory} from './stories.js'
-import {driveCommand} from './coinQuest.js'
-import {crossingInput} from './crossing.js'
+import {driveCommand,enter} from './coinQuest.js'
+import {crossingInput,Crossing} from './crossing.js'
 import {rolling} from './rollover.js'
 import {openBook,bookCommand} from './book.js'
 import {sceneTitle} from './moments.js'
 import {clamp} from './roster.js'
-import {places,petNames,book,times,by} from './trail.js'
+import {huntLevels,places,petNames,book,times,by} from './trail.js'
 import {playTire,tireButton} from './tireplay.js'
 import {skill,act} from './pack.js'
 import {decode} from './store.js'
@@ -14,6 +14,12 @@ export function options(g){
  let mode=g.mode,p=g.pref,s=g.s
  let back=['back','↩','Back']
  switch(mode){
+ case 'huntWon':case 'huntLobby':case 'huntScores':{
+  if(mode==='huntScores')return [...(g.scorePage>1?[['earlier','◀','Earlier']]:[]),...(g.scorePage<g.arcade.hunt.length?[['later','▶','Later']]:[]),back]
+  const label=g.s.flags.hunt?'Resume hunt':g.huntLevel===huntLevels?'New hunt':'Play level '+g.huntLevel
+  return [['beginHunt','💎',label],...(g.arcade.hunt.length?[['huntScores','🏆','My scores']]:[]),...(mode==='huntWon'&&!g.huntHome?[['huntHouse','🏠','Doghouse games']]:[]),['back','↩',mode==='huntLobby'||g.huntHome?'Doghouse games':'Back to the story']]
+ }
+ case 'doghouse':return [...g.arcade.menu(),back]
  case 'title':return [...stories.map(o=>[o.id,'',o.name]),['story','📚','Storybook'],['crew','🐶','Friends'],['settings','⚙️','Settings'],...(s.started?[['againStory','🔄','Restart 1']]:[])]
  case 'againStory':return [['back','🔖','Keep my place'],['confirmStory','🔄','Start over']]
  case 'extras':return [['home','🌳','Go to the yard'],['friends','🐾','Call friends'],['stuck','🛟',"I’m stuck"],['crew','🐈','Choose a friend'],['rest','🎾','Pet activities'],['settings','⚙️','Settings'],back]
@@ -24,7 +30,9 @@ export function options(g){
   return [...ids.slice(start,start+8).map(id=>id==='hubcap'?['watch-hubcap','🚗','The brass hubcap']:['watch-'+id,by[id].icon,sceneTitle(id)]),
    ...(start?[['newer','◀','Newer']]:[]),...(start+8<ids.length?[['older','▶','Older']]:[]),back]
  }
- case 'pause':if(g.ride)return [['back','▶','Keep playing'],...(g.ride.phase==='sway'?[['hopOff','🐾','Hop off']]:[])]
+ case 'pause':if(g.huntHome&&g.show)return [['back','▶','Continue scene'],['skip','⏭','Skip scene']]
+ if(g.huntHome&&!g.show)return [['back','▶','Keep playing'],['leaveHunt','🏠','Doghouse games']]
+ if(g.ride)return [['back','▶','Keep playing'],...(g.ride.phase==='sway'?[['hopOff','🐾','Hop off']]:[])]
  if(g.show)return [['back','▶','Continue scene'],['restart','↻','Watch from start'],['skip','⏭','Skip scene'],['title','🏠','Home · Stories']]
  return [['back','▶','Keep playing'],['title','🏠','Home · Stories'],['map','🗺️','Picture map'],['extras','🐾','Friends & help'],['library','📚','Books & movies'],['againStory','🔄','Start over']]
  case 'help':return [['guide','🐾','Show me'],['repeat','🔊','Repeat clue'],['trail','💡','Paw trail'],['walkonly','🚶','Just walk there'],['story','📚','Storybook'],['controls','🎮','Controls'],back]
@@ -36,7 +44,7 @@ export function options(g){
  case 'trust':return [['sit','❤️','Sit together'],['gift','🎾','Give a ball'],back]
  case 'rest':return [['sit','🐕','Sit'],['nap','💤','Nap'],['roll','🌱','Roll'],['sniff','👃','Sniff'],['shake','💧','Shake'],['pat','🤚','Pet Bewkie'],back]
  case 'nap':return [['sleep','💤','Lie down'],...times.slice(0,s.flags.trade?4:s.flags.evening?3:s.flags.nest?2:1).map((v,i)=>['time'+i,['☀️','🌤️','🌇','🌙'][i],v]),back]
- case 'map':return places.map(([n,x,z,ic],i)=>['walk'+i,ic,n]).concat([['gold','🪽','Gold Ring Chase'],back])
+ case 'map':return places.map(([n,x,z,ic],i)=>['walk'+i,ic,n]).concat([g.huntHome?['guide','🐾','Show me']:['gold','🪽','Gold Ring Chase'],back])
  case 'book':return [back]
  default:return [back]
  }
@@ -47,6 +55,7 @@ export function command(g,a){
  if(g.rally){driveCommand(g,a);return}
  if(mode==='crossing'){crossingInput(g,a);return}
  if(mode==='reader'){bookCommand(g,a);return}
+ if(a==='title'&&g.huntHome&&mode==='play'){g.leaveHunt();return}
  if(a==='title'&&mode==='play'&&!g.ride){
   if(!g.show?.replay)g.save()
   g.auto=g.rest=null;g.resume='play';g.showTitle();return
@@ -58,6 +67,11 @@ export function command(g,a){
   return
  }
  if(mode==='play'){
+  if(g.huntHome){
+   if(a==='help'){g.guide();return}
+   if(a==='map'){g.page('map');return}
+   if(!['ok','pause','back','camera','stop','guide'].includes(a))return
+  }
   if(rolling(p)&&a!=='pause'&&a!=='camera')return
   if(g.ride){
     if(a==='pause')g.pause()
@@ -85,6 +99,31 @@ export function command(g,a){
   g.focus=(g.focus+sign*step+n)%n;g.orbit=0;g.fx('next');return
  }
  if(a==='ok')a=list[g.focus]?.[0]
+ if(['huntWon','huntLobby','huntScores'].includes(mode)){
+  if(a==='huntHouse'){g.page('doghouse');return}
+  if(a==='beginHunt')g.startHunt(mode==='huntLobby')
+  if(a==='huntScores'){g.scorePage=g.arcade.hunt.length;g.scoreFrom=mode;g.page('huntScores')}
+  if(a==='earlier'||a==='later'){g.scorePage+=a==='earlier'?-1:1;g.focus=0}
+  if(a==='back'||a==='pause'){
+   if(mode==='huntLobby')g.page('doghouse')
+   else if(mode==='huntScores')g.page(g.scoreFrom)
+   else g.leaveHunt()
+  }
+  return
+ }
+ if(mode==='pause'&&a==='leaveHunt'){g.leaveHunt();return}
+ if(mode==='doghouse'){
+  if(a==='back'||a==='pause')g.page('play')
+  else if(a==='post'){g.crossing=new Crossing(g.arcade.post.length+1);g.page('crossing')}
+  else if(g.arcade.open.has(a)){
+   g.focus=list.findIndex(o=>o[0]===a)
+   if(a==='hunt')g.page('huntLobby')
+   else if(a==='car')enter(g)
+   else if(a==='gold')g.fly?.(true)
+   else {g.save();location.replace('./rescue.html?doghouse='+a)}
+  }
+  return
+ }
  if(mode==='map'&&a==='gold'){g.page('play');g.fly?.(true);return}
  if(a==='pause')a='back'
  if(a==='title'&&mode==='pause'&&!g.ride){

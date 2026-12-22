@@ -1,6 +1,7 @@
 // Cast geometry and animation. The four household pets supply rigged meshes for their cousins.
 import * as T from './vendor/three.module.min.js'
-import {Sculpt,joint,eyes,details,paw} from './sculpt.js'
+import {GLTFLoader} from './vendor/loaders/GLTFLoader.js'
+import {Sculpt,joint,eyes,details} from './sculpt.js'
 import {brownHen,opossum} from './orchard.js'
 import {shadow} from './pets.js'
 import {rig,trot,jumpPose} from './motion.js'
@@ -63,52 +64,26 @@ function cousin(o,type,s){
    if(whiskers)whiskers.quaternion.setFromRotationMatrix(new T.Matrix4().setFromMatrix3(model.skin.material.uniforms.headR.value))
  }
 }
-function raccoon(o){
- const fur=stone,dark=coal,flesh=coal
- let body=joint(o,0,.377,0)
- new Sculpt().skin([[-.49,.018,.04,.07],[-.43,.186,.189,.068],[-.26,.255,.284,.068],[-.06,.246,.235,.024],[.15,.21,.213,0],[.32,.18,.15,.015],[.4,.05,.074,.01]],(u,v)=>v<-.54?milk:fur,24,.038,'z').attach(body)
- const head=joint(body,0,.094,.325)
- let face=new Sculpt().skin([[-.136,.012,.044],[-.069,.2,.19],[.063,.235,.206],[.155,.204,.181,-.036],[.228,.146,.12,-.067],[.317,.055,.053,-.091],[.328,.013,.015,-.09]],(u,v,j)=>j>1&&j<5&&Math.abs(u)>.28&&v>-.62&&v<.77?coal:v<0||j>=4?milk:fur,26,.021,'z')
- for(let i of [-1,1]){
-  face.skin([[.08,.084,.049,0,.146*i],[.204,.079,.031,-.033,.159*i],[.25,.041,.014,-.035,.169*i],[.27,.003,.003,-.045,.17*i]],milk,15,.01)
-  face.bead(.158*i,.192,.001,.046,.05,.022,dark)
-  face.bead(.122*i,.039,.168,.087,.061,.04,coal,16)
-  face.stroke([[.039*i,-.128,.27],[.097*i,-.119,.251],[.126*i,-.09,.221]],.006,dark)
-  for(let j of [-1,0,1])face.stroke([[.079*i,-.076,.259],[.16*i,-.084+.026*j,.272],[.28*i,-.084+.05*j,.239]],.002,milk,5)
- }
- face.bead(0,-.079,.322,.061,.043,.036,flesh).attach(head)
- const blink=eyes(head,.111,.044,.203,.034)
- const tail=new Sculpt()
- let rings=[]
- for(let k=0;k<=15;k++){
-  const u=k/15,r=.106*(1-.78*u**6)
-  rings.push([-.89+.94*u,r,r,.073*Math.sin(5*u)+.09*(1-u)])
- }
- const brush=tail.skin(rings,(_,v,j)=>j%4<2?coal:0xb7aa99,18,.036,'z').attach(body,0,.027,-.397)
- const feet=[]
- for(let i of [-1,1])for(let f of [0,1]){
-   const arm=joint(body,.139*i,-.021,f?.217:-.28)
-   let b=new Sculpt()
-   b.skin([[-.32,.043,.039,.027],[-.237,.055,.056],[-.138,f?.059:.099,f?.069:.114,f?-.016:.063],[.016,f?.084:.108,.109],[.093,.034,.061]],(_,v,j)=>j<2?dark:fur,13,.016)
-   paw(b,0,-.323,.056,1.04,flesh,5)
-   b.attach(arm);feet.push({arm,f,i})
- }
- o.grip=joint(body,0,-.308,.31)
- pool(o,1.1,1.62)
- return (t,m,h,a,reach)=>{
-   details(o,near(o))
-   head.rotation.set(a-.31*reach,h,.052*Math.sin(2*t));blink(t+.5)
-   brush.rotation.y=.26*Math.sin(t*2.3);brush.rotation.x=-.301+.076*Math.sin(t*1.66)
-   body.rotation.x=-.62*reach
-   body.position.y=.377+.008*Math.sin(3*t)+.16*reach
-   for(let {arm,f,i} of feet){
-    const phase=Math.sin(t*10)*i*(f?1:-1)
-    arm.rotation.x=.53*m*phase+(f?-.93:.62)*reach
-    arm.position.y=-.021+.062*m*Math.max(0,phase)
-   }
-   o.grip.position.set(0,-.323*Math.cos(.93*reach)+.072*Math.sin(.93*reach),.217+.323*Math.sin(.93*reach)+.072*Math.cos(.93*reach))
- }
+// Parse the cached file twice so each sitter has independent bones and blink keys.
+export async function loadRaccoons(){
+ const loader=new GLTFLoader()
+ const url=new URL('./assets/Raccoon-Game.glb',import.meta.url).href
+ return Promise.all([0,1].map(async i=>{
+  const {scene,animations}=await loader.loadAsync(url)
+  const root=new T.Group()
+  root.name='Seated raccoon '+i
+  scene.scale.setScalar(1.58)
+  root.add(scene,shadow(1.04,.86,.73))
+  const mixer=new T.AnimationMixer(scene)
+  const clip=T.AnimationClip.findByName(animations,'Curious')
+  mixer.clipAction(clip).setLoop(T.LoopRepeat,Infinity).play()
+  // Blender exported frames 1..97 at 24 fps. Skip the held frame before key 1.
+  const start=clip.tracks[0].times[0]
+  root.act=t=>mixer.setTime(start+(t+i*1.67)%4)
+  return root
+ }))
 }
+
 function goose(o){
  const plumage=0xfff8e9,beak=0xf09a34
  const torso=joint(o,0,.463,0)
@@ -156,7 +131,7 @@ export function animal(parent,type,s){
  o.act=(t,m=0,h=0,a=0,reach=0)=>{
    if(!o.visible)return
    pose??=type==='hen'?brownHen(o,near):type==='possum'?opossum(o,near):
-     type==='coon'?raccoon(o):type==='goose'?goose(o):cousin(o,type,s)
+     type==='goose'?goose(o):cousin(o,type,s)
    pose(t,m,h,a,reach)
  }
  return o

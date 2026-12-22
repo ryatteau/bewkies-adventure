@@ -1,3 +1,4 @@
+import {shrub} from './wildflowers.js'
 import {sill} from './solids.js'
 // Local coordinates. Front elevation faces +Z. Units match the course grid.
 const cream=0xfff1d2,white=0xfff9ec,slate=0x3e4b50,glass=0x36566a,wood=0x905130,fern=0x1a5953;
@@ -103,7 +104,7 @@ export function ranch(b){
  for(let i=0;i<13;i++)b.box(i%2?white:0xa6343c,-12.553+i*.037,2.23-i*.049,.372,.066,.751,.041,0,0,.047);
  b.box(0x284266,-12.431,2.25,.412,.24,.38,.036,0,0,.041);
  for(let j=0;j<12;j++)b.orb(white,-12.512+(j%3)*.071,2.121+Math.floor(j/3)*.087,.438,.023);
- for(let j=0;j<10;j++)b.shape('leaf',j%2?0x344d38:0x4b663d,-11.19+.388*j,.347,.681,.89,.777+.12*Math.cos(j),.711)
+ for(let j=0;j<10;j++)shrub(b,-11.19+.388*j,0,.681,.89,.777+.12*Math.cos(j),.711)
 }
 export function neighbor(b,type){
  if(type==='ranch')return ranch(b);

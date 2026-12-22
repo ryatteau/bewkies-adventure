@@ -48,7 +48,7 @@ export function rockView(scene){
   const k=1+.045*Math.sin(j*Math.PI/4)+.024*Math.cos(j*Math.PI/3)
   rim.setXY(j,rim.getX(j)*k,rim.getY(j)*k)
  }
- disc(0,-.071,0,.79,.42,0x643822,.38)
+ const footing=disc(0,-.071,0,.79,.42,0x643822,.38)
  const shelf=pebble({...shapes[0],w:.7,color:0xc79767},map)
  shelf.scale.set(1.44,.31,1.2);shelf.position.y=-.045;group.add(shelf)
  const meshes=shapes.map(s=>pebble(s,map));group.add(...meshes)
@@ -59,17 +59,31 @@ export function rockView(scene){
   group.add(line);return line
  })
  const row=[-1.43,-.56,.21,.86,1.4]
+ let current=1
  function display(g){
   const game=g.rocks?.game
   group.visible=!g.home&&g.dist(site.x,site.z)<16
   if(!group.visible)return
+  if(current!==(game?.number??1)){
+   current=game?.number??1
+   const center=game?.stand.x??0,scale=(game?.stand.width??.61)/.61
+   shelf.position.x=footing.position.x=center
+   shelf.scale.x=1.44*scale;footing.scale.x=.79*scale
+   meshes.forEach((m,i)=>{
+    const s=game?.stones[i]??shapes[i],line=hints[i]
+    const next=pebble(s,map)
+    m.geometry.dispose();m.geometry=next.geometry;next.material.dispose()
+    line.geometry.dispose()
+    line.geometry=new T.BufferGeometry().setFromPoints(s.points.map(([x,y])=>new T.Vector3(x,y,.36)))
+   })
+  }
   guide.visible=game?.phase==='hold'
   if(guide.visible){
    guide.position.set(game.held.x,game.shadow+.012,.01)
    guide.scale.set(game.held.w*.83,.19,1)
   }
   meshes.forEach((m,i)=>{
-   const shadow=shadows[i],hint=hints[i],s=shapes[i]
+   const shadow=shadows[i],hint=hints[i],s=game?.stones[i]??shapes[i]
    const p=game&&[...game.layers,...game.fallen,game.held].find(v=>v?.i===i)
    hint.visible=game?.hint?.i===i
    if(hint.visible){hint.position.set(game.hint.x,game.hint.y,0);hint.rotation.z=game.hint.a}
@@ -127,7 +141,7 @@ export function rockView(scene){
    if(b.hidden)return
    const pt=meshes[i].getWorldPosition(new T.Vector3()).project(camera)
    b.style.left=(pt.x+1)*50+'%';b.style.top=(1-pt.y)*50+'%'
-   b.style.width=Math.max(42,shapes[i].w*2/rocks.scale)+'px'
+   b.style.width=Math.max(42,game.stones[i].w*2/rocks.scale)+'px'
    b.classList.toggle('marked',game.selected===i)
   })
  }

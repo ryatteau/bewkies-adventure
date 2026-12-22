@@ -2,7 +2,7 @@ import {rockView} from './rockView.js'
 import {cabinRoom} from './cabinRoom.js'
 import {cabinAct} from './cabinAct.js'
 import * as T from './vendor/three.module.min.js'
-import {rapidsView} from './rapidsView.js'
+import {rapidsView,loadLouie} from './rapidsView.js'
 import {porcupine,observe} from './porcupine.js'
 import {burrow} from './forest.js'
 import {world} from './rescueWorld.js'
@@ -42,7 +42,7 @@ export async function view(canvas){
  ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.055,150)
  const updateWorld=world(scene),cairn=rockView(scene)
- const [cast,visitor]=await Promise.all([rescuePets(scene),porcupine(scene)])
+ const [cast,visitor,louie]=await Promise.all([rescuePets(scene),porcupine(scene),loadLouie()])
  // Make the chooser portraits from the same live rigs and coats as the trail.
  const portraits=new T.Scene()
  portraits.background=new T.Color(0xffedbe)
@@ -137,7 +137,15 @@ export async function view(canvas){
     }
     puppy.y=g.floor(puppy.x,puppy.z)
     puppy.collar=s.index>=byId.family||act?.id==='tag'&&act.t/act.duration>=.85;actors[4]=puppy
-    if(s.index>=byId.tag)actors[6]=still(.2,65,Math.PI,'wag')
+    if(s.index>=byId.call)actors[6]=still(.2,65,bearing({x:.2,z:65},p),'wag')
+    if(act?.id==='call'){
+      const lift=at=>-.22*Math.exp(-(((act.t-at)/.21)**2))
+      actors[g.pet].nod=lift(.48)
+      actors[g.pet].tilt=-.18*Math.exp(-(((act.t-1.56)/.33)**2))
+      actors[6].nod=lift(1.52)
+      puppy.yaw=bearing(puppy,actors[6])
+      puppy.nod=lift(2.27)
+    }else puppy.nod=0
    }
   }
   if(goal&&g.s.guide&&!act){
@@ -197,7 +205,8 @@ export async function view(canvas){
    const focus=find?{x:find[1],z:find[2]}:null
    const id=act?.id||goal?.id
    let shot=views[id]
-   if(['escort','call','tag'].includes(id))shot=[p.x-.5,.4,p.z+.25,p.x-.6,1.93,p.z-2.49]
+   if(id==='call')shot=[1.85,.52,61.64,5.65,2.15,56.9]
+   if(['escort','tag'].includes(id))shot=[p.x-.5,.4,p.z+.25,p.x-.6,1.93,p.z-2.49]
    if(focus){
     const a=bearing(p,focus)+Math.PI/2
     shot=[focus.x,.24,focus.z,focus.x+1.86*Math.sin(a),1.91,focus.z+1.86*Math.cos(a)]
@@ -277,7 +286,7 @@ export async function view(canvas){
     inside=room=perform=null
   }
   if(g.river){
-    ride??=rapidsView(ren,cast)
+    ride??=rapidsView(ren,cast,louie)
     ride(g,w/h);lastCut='river'
     return
   }

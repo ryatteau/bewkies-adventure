@@ -1,4 +1,6 @@
+import {shrub} from './wildflowers.js'
 import * as T from './vendor/three.module.min.js'
+import {stem} from './wildflowers.js'
 import {Batch,at,shade,tree,bush,fence,mailbox,turf,ivory,berry,pine,gold,navy} from './scenery.js'
 import {musicCabinet} from './jukebox.js'
 import {edgeTreeX,planks,support,ropePost,tunnels,pots,littleDoor,quilt} from './solids.js'
@@ -190,11 +192,11 @@ export function environment(scene){
  for(let w of walls){
   let {x,z,w:l,d,h,type}=w
   if(type==='hedge'){
-   b.box(0x376440,x,h*.43,z,l,h*.86,d)
+   b.box(0x305334,x,h*.31,z,l>d?l-.18:l*.52,h*.62,d>l?d-.18:d*.52)
    let n=Math.ceil(Math.max(l,d)/.67)
    for(let j=0;j<n;j++){
     let t=(j+.5)/n-.5
-    b.shape('leaf',j%2?0x588040:0x628b41,x+(l>d?l*t:0),1.06+r()*.19,z+(d>l?d*t:0),1.16,.83,1.16)
+    shrub(b,x+(l>d?l*t:0),0,z+(d>l?d*t:0),l>d?1.25:Math.max(l+.21,1.32),1.49+r()*.19,d>l?1.25:Math.max(d+.21,1.32),14)
    }
   }else if(type==='fence')rail(b,x,z,l,d,h)
   else if(w.gate==='flap')doors.push([hedgeDoor(scene,b),w])
@@ -241,8 +243,8 @@ export function environment(scene){
  }
  let terrain=b.mesh();scene.add(terrain)
  // Leave room for wind-bent blades and flower clusters along the cloth and patio edges.
- const covered=(x,z)=>Math.abs(x-quilt.x)<quilt.w/2+1.52&&Math.abs(z-quilt.z)<quilt.d/2+1.07||
-   x>31.6&&x<37.2&&z>29.05&&z<31.13||x>13.5&&x<21.41&&z>28.65&&z<33.17||tunnels.some(([u,v])=>Math.abs(x-u)<1.16&&Math.abs(z-v-.56)<.9)
+ const covered=(x,z)=>Math.hypot(x-by.trade.x,z-by.trade.z)<.71||Math.abs(x-quilt.x)<quilt.w/2+1.52&&Math.abs(z-quilt.z)<quilt.d/2+1.07||
+   x>31.6&&x<37.2&&z>29.05&&z<31.13||x>13.5&&x<21.91&&z>28.65&&z<33.17||tunnels.some(([u,v])=>Math.abs(x-u)<1.16&&Math.abs(z-v-.56)<.9)
  // Recycle a small set of high density ground cells. Premade instanced grass bends near feet.
  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:false})
  const foot={value:new T.Vector3()},wind={value:0}
@@ -293,7 +295,8 @@ export function environment(scene){
      })))continue
      for(let k=0;k<6;k++){
        let a=u+.2*Math.cos(k*1.1),c=v+.21*Math.sin(k*1.1)
-       b.shape('bloom',k===0&&j%3===0?[ivory,pink,gold][j%2]:k%2?0x69963f:0x618735,a,k===0?.2:.073,c,.11,k===0?.107:.21,.103,.35,k)
+       if(k===0&&j%3===0){stem(b,a,0,c,.24,.03,.02,.087,j%2?0xff87a0:ivory,u+v);continue}
+       b.shape('bloom',k%2?0x69963f:0x618735,a,k===0?.2:.073,c,.11,k===0?.107:.21,.103,.35,k)
      }
    }
    let m=b.mesh();m.castShadow=false;scene.add(m);return m

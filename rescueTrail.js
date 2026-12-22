@@ -1,4 +1,4 @@
-import {Rapids} from './rapids.js'
+import {Rapids,course} from './rapids.js'
 import {GardenFetch} from './gardenFetch.js'
 import {clamp,mix,ease,jumpHeight,airborne} from './roster.js'
 export const pets=['Bewkie','Kiki','Chester','Draco']
@@ -31,7 +31,7 @@ task(4,'log',5,26,3,'Brace against the log','push','Push from the marked side to
 task(4,'roll',5,27,3,'Roll it a little farther','push','One more shove will clear the trail.')
 task(4,'board',3,29,3,'Pick a bridge plank','sniff','The gap is long. Find a board that spans it.',['Short stick','Long plank','Round stone'],1)
 task(4,'mend',0,31,3,'Set down the plank','paw','Line it up at the start of the footbridge.')
-task(4,'cross',0,38,-1,'Cross the footbridge','wag','Stay between the two railings and walk all the way across.')
+task(4,'cross',0,31.35,-1,'Cross together','run','Meet your friends at the start of the bridge and select Cross together.')
 task(5,'boat',4.7,39.35,0,'Check the red canoe','sniff','What is that beside the canoe?')
 task(5,'mud',1.2,40.6,0,'Sniff the muddy print','sniff','The rain washed away the scent. Look for the little brown paw.')
 task(5,'trail',-1.7,41.6,0,'Pick the matching print','sniff','The little dog has four toes.',['Two toes','Three toes','Four toes'],2)
@@ -45,7 +45,7 @@ task(7,'calm',4,54,-1,'Help her feel safe','sit','Sit down quietly and give her 
 task(7,'offer',4.5,54.6,-1,'Offer her blue bunny','paw','Put her favorite toy on the soft grass.')
 task(7,'friend',4.5,54.6,-1,'Wait for a nose touch','nuzzle','Stay still and let her come to you.')
 task(8,'escort',5.5,58,-1,'Walk with the puppy','wag','The puppy follows you. She will wait when you stop.')
-task(8,'call',3,60,3,'Call across the meadow','sit','Give a gentle woof. Someone is listening.')
+task(8,'call',3,60,3,'Call across the meadow','sit','Call gently. Listen for Mama’s answer.')
 task(8,'tag',1,62,0,'Return the little collar','paw','The little red collar belongs to your new friend.')
 task(8,'family',0,64,-1,'Bring her to Mama','nuzzle','Lead her to the clearing for a family cuddle.')
 export const byId=Object.fromEntries(steps.map((s,i)=>[s.id,i]))
@@ -54,6 +54,14 @@ export const bearing=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z)
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const key='bewkie.rescue.v1'
 export const houseKey='bewkie.home.v1'
+const riverKey='bewkie.rapids.v1'
+export function riverRecords(json){
+ const rows=JSON.parse(json||'[]')
+ if(!Array.isArray(rows)||!rows.every((r,i)=>r&&
+    [r.runs,r.perfect,r.gates,r.streak,r.bumps,r.ms].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+    r.runs>0&&r.perfect<=r.runs&&r.ms>0&&r.streak<=r.gates&&r.gates<=Math.min(26,16+i*2)))throw Error('Invalid canoe records')
+ return rows
+}
 const fresh=()=>({version:1,index:0,x:0,z:1,pet:0,moviePatch:false,started:false,pending:-1,finds:[],low:false,less:false,quiet:false,guide:true,large:false,swap:false})
 const base=()=>({version:1,earned:[],equipment:[[],[],[],[]],placed:[],toy:''})
 const items=a=>Array.isArray(a)&&a.every(k=>Object.hasOwn(prizes,k))
@@ -69,11 +77,17 @@ export function decode(k,s){try{let v=JSON.parse(s);if(k===key&&v&&v.moviePatch=
 export const pagesWon=s=>s.index===steps.length?8:steps[s.index].ch
 export const homeProps=[...[-4,4].map(x=>({x,z:-27.46,w:2,d:.74,h:1.55})), {x:-4,z:-20.2,w:2,d:1.1,h:1.5},{x:4,z:-20.2,w:2,d:1,h:1.5},{x:0,z:-16.2,w:12,d:3.8,h:4}]
 export const homeSpots=[['dress','Dress up',-4,-21.2],['toys','Play fetch',4,-21.2],['hunt','Gold Ring Chase',-4,-26],['books','Storybooks',4,-26],['cuddle','Pet a friend',0,-20]]
-export const loadDur=[5.7,4.7,5.1,5.6,4.9,4.9,5,6.4,8]
+export const loadDur=[5.7,4.7,5.1,5.6,9.6,4.9,5,6.4,8]
 export class Rescue{
  constructor(db,walls=[],sound=()=>{}){
    this.db=db;this.sound=sound;this.walls=walls
    this.s={...fresh(),...this.read(key)};this.base={...base(),...this.read(houseKey)}
+   this.records=[]
+   try{this.records=riverRecords(db.getItem(riverKey))}
+   catch{
+     try{this.records=riverRecords(db.getItem(riverKey+'.backup'));this.recovered=true}
+     catch{this.temporary=true}
+   }
    this.t=0;this.mode='title';this.home=false;this.panel='';this.yaw=0;this.pitch=0;this.revision=0
    this.reset();this.sync()
  }
@@ -161,6 +175,7 @@ export class Rescue{
      // Older checkpoints could be saved inside the invisible shelter.
      Object.assign(this.p,{x:0,z:s.index<=byId.crawl?19.85:22.42})
    }
+   else if(this.step?.id==='cross'&&s.z>31.67)Object.assign(this.p,{x:0,z:31})
    else if(!this.free(s.x,s.z))Object.assign(this.p,{x:0,z:1})
    this.face();this.changed()
  }
@@ -209,7 +224,7 @@ export class Rescue{
    if(this.home){if(Math.abs(x)>8.43||z< -31||z> -17)return false}
    else{
      if(Math.abs(x)>11.48||z<.12||z>67.34)return false
-     if(z>31.67&&z<37.37&&(Math.abs(x)>1.39||this.s.index<byId.cross))return false
+     if(z>31.67&&z<37.37&&(Math.abs(x)>1.39||this.s.index<=byId.cross))return false
      // The side panels already have their own barriers. Only the closed flap
      // blocks the middle. Keep the route open on all later visits.
      if(!this.canopyOpen&&Math.abs(x)<1.52&&z>20.28&&z<21.72)return false
@@ -262,6 +277,7 @@ export class Rescue{
    const {id,replay}=this.film
    this.film=null;this.p.gait=0;this.face()
    if(replay){this.menu('memories');return}
+   if(id===4){Object.assign(this.p,{x:0,y:0,z:38.9,yaw:0});this.face()}
    this.s.pending=-1;this.save()
    if(id)this.menu(id===8?'won':'award')
    else this.note('Follow the paws to the red collar.')
@@ -294,8 +310,28 @@ export class Rescue{
  }
  cuddle(){this.menu('');this.act={id:'cuddle',action:'sit',duration:2,t:0};this.sound('happy')}
  get river(){return this.act?.id==='rapids'?this.act:null}
- launchCanoe(){
-   this.act=new Rapids();this.menu('');this.wait=0
+ get nextRiver(){return this.records.length+1}
+ launchCanoe(route=course(this.nextRiver)){
+   this.act=new Rapids(route);this.menu('');this.wait=0
+ }
+ finishCanoe(){
+   const a=this.river
+   if(!a||a.recorded||a.z<a.route.finish)return
+   a.recorded=true
+   const i=a.route.number-1,old=this.records[i],ms=Math.round((a.t-2)*1000)
+   if(old)a.newBest=a.score>old.gates?'gates':a.best>old.streak?'streak':
+     a.hits<old.bumps?'fewest bumps':ms<old.ms?'time':''
+   const previous=JSON.stringify(this.records)
+   this.records[i]={
+     runs:(old?.runs??0)+1,perfect:(old?.perfect??0)+Number(a.score===a.route.gates.length),
+     gates:Math.max(a.score,old?.gates??0),streak:Math.max(a.best,old?.streak??0),
+     bumps:Math.min(a.hits,old?.bumps??Infinity),ms:Math.min(ms,old?.ms??Infinity)
+   }
+   try{
+     this.db.setItem(riverKey+'.backup',previous)
+     this.db.setItem(riverKey,JSON.stringify(this.records))
+   }catch{this.temporary=true}
+   this.sound('gift');this.menu('riverFinish')
  }
  leaveCanoe(){this.act=null;this.menu('')}
  get fetching(){return this.act?.id==='fetch'?this.act:null}
@@ -312,13 +348,13 @@ export class Rescue{
    const o=this.step
    if(!o||this.busy||!this.ready)return
    const p=this.p
-   const target={stump:[-6,.63,15],perch:[-6,1.26,16],camp:[-5,0,17.55],tunnel:[-6,0,48.16],crawl:[0,0,22.38],log:[5,0,26.92],roll:[5,0,27.85]}[o.id]
-   const duration=target?o.id==='tunnel'?2.45:1.54:1.28
+   const target={cross:[0,0,31.35],stump:[-6,.63,15],perch:[-6,1.26,16],camp:[-5,0,17.55],tunnel:[-6,0,48.16],crawl:[0,0,22.38],log:[5,0,26.92],roll:[5,0,27.85]}[o.id]
+   const duration=o.id==='call'?2.85:o.id==='cross'?Math.max(.18,this.dist(o.x,o.z)/2.6):target?o.id==='tunnel'?2.45:1.54:1.28
    // Specialists perform their own moves a little faster. Everyone can do them.
    const bonus=this.pet===o.specialist
    this.act={...o,t:0,duration:duration*(bonus?.88:1),from:{...p},target}
    this.nav=null;this.p.gait=0
-   this.sound(o.id==='call'?'call':o.action)
+   if(o.id!=='cross'&&o.id!=='call')this.sound(({listen:'whine',whimper:'whine',family:'whine'})[o.id]||o.action)
    this.changed()
  }
  finishAction(){
@@ -352,10 +388,19 @@ export class Rescue{
      const a=this.act
      if(this.river){a.tick(this,dt,side,forward);return}
      if(this.fetching){a.tick(this,dt,side,forward);return}
+     const old=a.t
      a.t+=dt;const u=clamp(a.t/a.duration)
+     if(a.id==='call'){
+       for(const [at,key] of [[.36,'call'],[1.21,'mama'],[1.91,'whine']]){
+         if(old<at&&a.t>=at)this.sound(key)
+       }
+     }
+     if(a.id==='nap'&&(this.pet===0||this.pet===3)){
+       for(const at of [3,5.33])if(old<at&&a.t>=at)this.sound('snore')
+     }
      if(a.from){
        const jump=a.action==='jump'||a.id==='camp',q=jump?airborne(u):ease(0,1,u)
-       const turn=a.target?Math.atan2(a.target[0]-a.from.x,a.target[2]-a.from.z):distance(a.from,a)>.15?bearing(a.from,a):a.from.yaw
+       const turn=a.id==='call'?bearing(a.from,{x:.2,z:65}):a.target?Math.atan2(a.target[0]-a.from.x,a.target[2]-a.from.z):distance(a.from,a)>.15?bearing(a.from,a):a.from.yaw
        p.yaw=a.from.yaw+wrap(turn-a.from.yaw)*ease(0,.28,u)
        if(a.target){
          const [x,y,z]=a.target
@@ -418,4 +463,4 @@ export class Rescue{
  }
  update(dt,...input){while(dt>1e-6){let d=Math.min(.025,dt);this.tick(d,...input);dt-=d}}
 }
-export const cues=[[[1,'rustle'],[2.22,'tag'],[4.1,'whine']],[[1.31,'sniff'],[3,'found']],[[1.5,'climb'],[3.23,'chirp']],[[1.42,'rustle'],[2.8,'squeak'],[4.25,'happy']],[[1.35,'push'],[2.56,'splash'],[3.94,'found']],[[1.3,'rain'],[3.17,'whine']],[[1.5,'rustle'],[3.59,'chirp']],[[1,'whine'],[3.75,'happy'],[5.24,'squeak']],[[1.25,'call'],[3.62,'happy'],[5.6,'gift']]]
+export const cues=[[[1,'rustle'],[2.22,'tag'],[4.1,'whine']],[[1.31,'sniff'],[3,'found']],[[1.5,'climb'],[3.23,'chirp']],[[1.42,'rustle'],[2.8,'squeak'],[4.25,'happy']],[[.24,'call'],[1.32,'rustle'],[4.56,'splash'],[6.86,'found']],[[1.3,'rain'],[3.17,'whine']],[[1.5,'rustle'],[3.59,'chirp']],[[1,'whine'],[3.75,'happy'],[5.24,'whine']],[[.15,'call'],[1.14,'mama'],[2.29,'whine'],[3.82,'happy'],[5.6,'gift']]]

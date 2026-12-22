@@ -34,7 +34,7 @@ export function rallyView(models){
   const t=q.elapsed+(phase==='drive'?0:time),low=g.pref.low,still=g.pref.motion
   const {width:w,height:h}=ctx.canvas,port=w<h
   const a=display?-18:x,b=display?13:z,ground=height(a,b)
-  update(t,low)
+  update(t,low,q.pads)
   for(const car of cars)car.visible=false
   for(const o of q.cars){
     const car=cars[o.id],lead=o===c

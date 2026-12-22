@@ -483,28 +483,6 @@ export const lines={
   "trigger": "Clue or optional action · finish",
   "replay": "On request or once on entry"
  },
- "stripe": {
-  "id": "stripe",
-  "spoken": "Follow the stripes",
-  "caption": "Follow the stripes",
-  "chapter": 0,
-  "file": "assets/narration/0/stripe.mp3",
-  "duration": 1.76,
-  "approved": false,
-  "trigger": "Clue or optional action · stripe",
-  "replay": "On request or once on entry"
- },
- "socks": {
-  "id": "socks",
-  "spoken": "Pair the socks",
-  "caption": "Pair the socks",
-  "chapter": 0,
-  "file": "assets/narration/0/socks.mp3",
-  "duration": 1.76,
-  "approved": false,
-  "trigger": "Clue or optional action · socks",
-  "replay": "On request or once on entry"
- },
  "robot": {
   "id": "robot",
   "spoken": "Ride the round robot",
@@ -624,6 +602,17 @@ export const lines={
   "duration": 1.76,
   "approved": false,
   "trigger": "Clue or optional action · hens",
+  "replay": "On request or once on entry"
+ },
+ "feedHens": {
+  "id": "feedHens",
+  "spoken": "Feed the chickens",
+  "caption": "Feed the chickens",
+  "chapter": 0,
+  "file": "assets/narration/0/feedHens.mp3",
+  "duration": 1.76,
+  "approved": false,
+  "trigger": "Clue or optional action · feedHens",
   "replay": "On request or once on entry"
  },
  "shelf": {
@@ -1372,17 +1361,6 @@ export const lines={
   "duration": 2.83,
   "approved": false,
   "trigger": "Discovery · ready",
-  "replay": "Only on success"
- },
- "after_socks": {
-  "id": "after_socks",
-  "spoken": "A sock parade!",
-  "caption": "A sock parade!",
-  "chapter": 0,
-  "file": "assets/narration/0/after_socks.mp3",
-  "duration": 1.97,
-  "approved": false,
-  "trigger": "Discovery · socks",
   "replay": "Only on success"
  },
  "after_robot": {
@@ -2142,6 +2120,116 @@ export const lines={
   "duration": 2.4,
   "approved": false,
   "trigger": "Early discovery",
+  "replay": "On request or once on entry"
+ },
+ "hunt": {
+  "id": "hunt",
+  "spoken": "Treasure hunt",
+  "caption": "Treasure hunt",
+  "chapter": 0,
+  "file": "assets/narration/0/hunt.mp3",
+  "duration": 1.09,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "after_hunt": {
+  "id": "after_hunt",
+  "spoken": "Find three shiny things for the raccoons!",
+  "caption": "Find three shiny things for the raccoons!",
+  "chapter": 0,
+  "file": "assets/narration/0/after_hunt.mp3",
+  "duration": 2.5,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "goldCoin": {
+  "id": "goldCoin",
+  "spoken": "Take the coin",
+  "caption": "Take the coin",
+  "chapter": 0,
+  "file": "assets/narration/0/goldCoin.mp3",
+  "duration": 1.13,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "after_goldCoin": {
+  "id": "after_goldCoin",
+  "spoken": "A gold coin!",
+  "caption": "A gold coin!",
+  "chapter": 0,
+  "file": "assets/narration/0/after_goldCoin.mp3",
+  "duration": 1.14,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "silverKey": {
+  "id": "silverKey",
+  "spoken": "Take the key",
+  "caption": "Take the key",
+  "chapter": 0,
+  "file": "assets/narration/0/silverKey.mp3",
+  "duration": 1.11,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "after_silverKey": {
+  "id": "after_silverKey",
+  "spoken": "A silver key!",
+  "caption": "A silver key!",
+  "chapter": 0,
+  "file": "assets/narration/0/after_silverKey.mp3",
+  "duration": 1.19,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "blueGem": {
+  "id": "blueGem",
+  "spoken": "Take the gem",
+  "caption": "Take the gem",
+  "chapter": 0,
+  "file": "assets/narration/0/blueGem.mp3",
+  "duration": 1.17,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "after_blueGem": {
+  "id": "after_blueGem",
+  "spoken": "A blue gem!",
+  "caption": "A blue gem!",
+  "chapter": 0,
+  "file": "assets/narration/0/after_blueGem.mp3",
+  "duration": 1.11,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "treasure": {
+  "id": "treasure",
+  "spoken": "Give treasures",
+  "caption": "Give treasures",
+  "chapter": 0,
+  "file": "assets/narration/0/treasure.mp3",
+  "duration": 1.19,
+  "approved": true,
+  "trigger": "Treasure hunt",
+  "replay": "On request or once on entry"
+ },
+ "after_treasure": {
+  "id": "after_treasure",
+  "spoken": "The raccoons love their treasures!",
+  "caption": "The raccoons love their treasures!",
+  "chapter": 0,
+  "file": "assets/narration/0/after_treasure.mp3",
+  "duration": 1.91,
+  "approved": true,
+  "trigger": "Treasure hunt",
   "replay": "On request or once on entry"
  }
 }

@@ -18,10 +18,11 @@ import {by,bearing,wrap,range,places} from './trail.js'
 import {porchDog} from './puppy.js'
 import {pat} from './actors.js'
 import {at,shade} from './scenery.js'
+import {loadRaccoons} from './neighbors.js'
 import {life} from './wild.js'
 import {cinema} from './film.js'
 export async function load(){
- const [w,models,plate]=await Promise.all([initWorld(),runners(),loadYard(),document.fonts.load('42px Lilita'),document.fonts.load('800 24px Nunito')])
+ const [w,models,plate,raccoons]=await Promise.all([initWorld(),runners(),loadYard(),loadRaccoons(),document.fonts.load('42px Lilita'),document.fonts.load('800 24px Nunito')])
  const {ren}=w,sc=new T.Scene(),cam=new T.PerspectiveCamera(57,1,.035,112)
  sc.fog=new T.FogExp2(0xffefcf,.029)
  const sun=new T.DirectionalLight(0xffe3af,2.15),fill=new T.HemisphereLight(0xfff6e9,0xc1ae90,1.84)
@@ -30,7 +31,7 @@ export async function load(){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536)
  sun.castShadow=true;sun.shadow.normalBias=.032;sun.shadow.bias=-.00024
  ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false
- let env=environment(sc),anim=life(sc,models),otis=porchDog(sc),hand=pat(sc)
+ let env=environment(sc),anim=life(sc,models,raccoons),otis=porchDog(sc),hand=pat(sc)
  const nut=at(squirrel(),0,0,0,sc),red=build(sc,0,0,0,b=>ball(b)),toy=build(sc,0,0,0,rope,.74),tire=pendulum(sc),marks=trailMarks(sc)
  const spin=shade(sc,0,0,.93,.66,.69,.032)
  for(let pet of models){sc.add(pet.actor);pet.skin.castShadow=true}
@@ -249,7 +250,7 @@ export async function load(){
    ctx.drawImage(ren.domElement,0,0,W,H);last=id||'walk';selected=p.i
  }
  const memories={}
- for(const key of ['socks','robot','prism','picnic','race','otis','possum','grandpa']){
+ for(const key of ['treasure','robot','prism','picnic','race','otis','possum','grandpa']){
    let img=memories[key]=new Image()
    img.decoding='async';img.src='assets/story-'+key+'.webp'
  }

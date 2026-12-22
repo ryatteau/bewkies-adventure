@@ -1,7 +1,16 @@
-import {Flight,clamp} from './goldRun.js'
+import {Flight,clamp,flightCourse} from './goldRun.js'
 import {goldView} from './goldView.js'
 import {pipLines} from './pip.js'
 const key='bewkie.goldRingChase.v1'
+export function scoreFlight(rows,f){
+ const j=f.course.number-1,old=rows[j],ms=Math.round(f.t*1000)
+ rows[j]={
+  wins:(old?.wins??0)+1,points:Math.max(f.points,old?.points??0),
+  rings:Math.max(f.hits,old?.rings??0),streak:Math.max(f.best,old?.streak??0),
+  ms:Math.min(ms,old?.ms??Infinity),bumps:Math.min(f.bumps,old?.bumps??Infinity)
+ }
+ return !!old&&f.points>old.points
+}
 export function reviewPet(){
  const n=new URLSearchParams(location.search).get('flight')
  if(['127.0.0.1','localhost'].includes(location.hostname)&&/^[0-3]$/.test(n))return Number(n)
@@ -18,12 +27,12 @@ export function launchFlight(models,i,pref,back,exit){
  header,footer,nav{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw}
  header{top:3%;padding:9px 18px;background:#103942ed;border-radius:22px;max-width:65vw}
  small{display:block;letter-spacing:2px;color:#ffc846;font-size:.75em;text-transform:uppercase}
- footer{bottom:4%;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
- nav{top:50%;background:#fff1ce;color:#103942;padding:24px 16px;box-sizing:border-box;border:4px solid ivory;border-radius:28px;transform:translate(-50%,-50%);box-shadow:0 8px #ba7237}
+ footer{max-height:42vh;overflow:auto;padding:4px;bottom:4%;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+ nav{max-height:94vh;overflow:auto;top:50%;background:#fff1ce;color:#103942;padding:24px 16px;box-sizing:border-box;border:4px solid ivory;border-radius:28px;transform:translate(-50%,-50%);box-shadow:0 8px #ba7237}
  h1{margin:0 0 18px;font:38px Lilita,system-ui}
  button{font:inherit;border:2px solid #fff4cb;border-radius:40px;background:#12565c;color:ivory;padding:.55em 1em;box-shadow:0 4px #123740;cursor:pointer}
  button[data-icon]:before{content:attr(data-icon);margin-right:.42em}
- nav button{display:block;margin:10px auto;width:100%}
+ nav p{margin:8px 0}nav button{display:block;margin:10px auto;width:100%}
  button.on,button:hover{background:#ffcd56;color:#352819;outline:3px solid #103942}
  aside{position:absolute;top:3%;right:2%;display:grid;gap:12px}
  aside button{padding:.4em .6em}
@@ -37,8 +46,12 @@ export function launchFlight(models,i,pref,back,exit){
  const renderer=goldView(canvas,models,i,pref)
  const abort=new AbortController(),keys=new Set()
  const listen=(type,fn)=>window.addEventListener(type,fn,{capture:true,signal:abort.signal})
- let aim,f=new Flight(),mode='intro',age=0,paused=false,done=false,buttons=[],selected=0,last=performance.now(),previous=[],connected=false,neutral=false,tx=0,ty=0,prize,ctx,wind,music=0,muted=false
- try{prize=JSON.parse(localStorage.getItem(key))}catch{}
+ let aim,f,mode='intro',age=0,paused=false,done=false,buttons=[],selected=0,last=performance.now(),previous=[],connected=false,neutral=false,tx=0,ty=0,prize,ctx,wind,music=0,muted=false
+ try{prize=JSON.parse(localStorage.getItem(key))}catch{muted=true}
+ const records=Array.isArray(prize?.records)&&prize.records.every(r=>r&&
+   ['wins','points','rings','streak','ms','bumps'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0))?prize.records:[]
+ f=new Flight(records.length+1)
+ let recordLevel=records.length,newBest=false
  function note(hz,len=.2,level=.055){
   if(pref.quiet||!ctx||paused)return
   const osc=ctx.createOscillator(),gain=ctx.createGain()
@@ -66,9 +79,9 @@ export function launchFlight(models,i,pref,back,exit){
  function quit(){
   done=true;voice.pause();abort.abort();ctx?.close();renderer.dispose();host.remove();exit()
  }
- function go(next){
+ function go(next,level=f.course.number){
   mode=next;age=0;paused=false
-  if(next==='fly'){voice.pause();wake();f=new Flight();music=0;note(440)}
+  if(next==='fly'){voice.pause();wake();f=new Flight(level);music=0;note(440)}
   if(next==='end'){say(pipLines[1]);note(1046,.78)}
   menu()
  }
@@ -76,26 +89,42 @@ export function launchFlight(models,i,pref,back,exit){
   if(!buttons.length)return
   selected=(n+buttons.length)%buttons.length
   buttons.forEach((b,j)=>b.classList.toggle('on',j===selected))
+  buttons[selected].scrollIntoView({block:'nearest'})
  }
  function menu(){
   keys.clear();aim=null;neutral=false;tx=ty=0;el('i').style.transform=''
   nav.replaceChildren();foot.replaceChildren();buttons=[]
-  nav.hidden=!paused;foot.hidden=paused
-  header.hidden=paused
+  const overlay=paused||mode==='scores'
+  nav.hidden=!overlay;foot.hidden=overlay
+  header.hidden=overlay
   const playing=mode==='fly'&&!paused
   stick.hidden=!playing;el('aside').hidden=!playing
   const add=(name,fn)=>{
    const b=document.createElement('button')
-   const icon=({'Keep flying':'▶️','Start over':'🔄','Fly again':'🪁','Replay ending':'🎬','Skip':'⏭️'})[name]||(name.startsWith('Back')?'↩️':'')
+   const icon=({'My scores':'🏆','Earlier':'◀','Later':'▶','Next level':'✨','Keep flying':'▶️','Start over':'🔄','Fly again':'🪁','Replay ending':'🎬','Skip':'⏭️'})[name]||(name.startsWith('Back')?'↩️':'')
    b.setAttribute('aria-label',name);b.textContent=name;b.onclick=fn
    if(icon)b.dataset.icon=icon
-   buttons.push(b);(paused?nav:foot).append(b)
+   buttons.push(b);(overlay?nav:foot).append(b)
   }
   if(paused){
    nav.innerHTML='<h1>Flight paused</h1>'
    add('Keep flying',resume);add('Start over',()=>go('fly'));add(back,quit)
+  }else if(mode==='scores'){
+   const r=records[recordLevel-1],total=records.reduce((n,row)=>n+row.wins,0)
+   const line=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;nav.append(el)}
+   line('h1',flightCourse(recordLevel).name)
+   line('p','Level '+recordLevel+' · '+total+(total===1?' catch':' catches')+' overall')
+   line('p','🏆 '+r.points+' pts · '+r.wins+(r.wins===1?' win':' wins'))
+   line('p','Most rings '+r.rings+' · Fastest '+(r.ms/1000).toFixed(1)+' s')
+   line('p','Best streak '+r.streak+' · Fewest bumps '+r.bumps)
+   add('Fly again',()=>go('fly',recordLevel))
+   if(recordLevel>1)add('Earlier',()=>{recordLevel--;menu()})
+   if(recordLevel<records.length)add('Later',()=>{recordLevel++;menu()})
+   add('Back',()=>go(f.won?'won':'intro'))
   }else if(mode==='intro'||mode==='won'){
+   if(mode==='won')add('Next level',()=>go('fly',f.course.number+1))
    add(mode==='won'?'Fly again':'🐾  Fly!',()=>go('fly'))
+   if(records.length)add('My scores',()=>{voice.pause();recordLevel=f.won?f.course.number:records.length;go('scores')})
    if(mode==='won')add('Replay ending',()=>go('end'))
    if(prize?.wing)add('🏅 Gold wing',()=>{voice.pause();go('picture');showPortrait()})
    add(back,quit)
@@ -103,11 +132,12 @@ export function launchFlight(models,i,pref,back,exit){
   else if(mode==='picture')add('Back',()=>go(f.won?'won':'intro'))
   focus(0)
  }
- function pause(){if(!paused&&mode!=='picture'){paused=true;voice.pause();ctx?.suspend();menu()}}
+ function pause(){if(!paused&&mode!=='picture'&&mode!=='scores'){paused=true;voice.pause();ctx?.suspend();menu()}}
  function resume(){if(tx||ty||keys.size||!neutral)return;paused=false;wake();menu()}
  function hint(){f.guide=7;note(784)}
  el('aside button').onclick=pause;el('aside button:last-child').onclick=hint
  function action(a){
+  if(mode==='scores'&&(a==='pause'||a==='back')){go(f.won?'won':'intro');return}
   if(a==='pause'){if(paused)resume();else pause();return}
   if(a==='back'){if(paused)resume();else if(mode==='fly')pause();else if(mode==='end')go('won');else if(mode==='picture')buttons[0].click();else quit();return}
   if(a==='ok')buttons[selected]?.click()
@@ -159,8 +189,8 @@ export function launchFlight(models,i,pref,back,exit){
  }
  listen('resize',showPortrait)
  function picture(){
-  if(prize?.wing&&prize.pet===i)return
-  prize={...prize,wing:true,pet:i}
+  newBest=scoreFlight(records,f)
+  prize={...prize,wing:true,pet:i,records}
   try{localStorage.setItem(key,JSON.stringify(prize))}catch{muted=true}
  }
  function frame(now){
@@ -184,10 +214,17 @@ export function launchFlight(models,i,pref,back,exit){
    const r=f.lead-f.d<6?f.pip:f.target,dx=r.x-f.x,dy=r.y-f.y
    const arrow=(Math.abs(dx)>.9?dx>0?' →':' ←':'')+(Math.abs(dy)>.85?dy>0?' ↑':' ↓':'')
    const text=mode==='fly'?(f.flash?'✦  Boost!':f.wobble?'Shake it off!':f.t<3?'Steer through the gold rings!':'Pikachu  ·  '+Math.max(0,Math.round(f.lead-f.d))+' m'+arrow):
-    mode==='picture'?'★  Gold wing  ★':mode==='end'?age<3&&pref.captions!==false?pipLines[1]:'Where did you go?':mode==='won'?muted?'Gold wing · Temporary play':'★  Gold wing earned!':age<3&&pref.captions!==false?pipLines[0]:'Steer · Stick, arrows, drag or tap a ring'
-   if(header.dataset.text!==text){
-    header.dataset.text=text;header.textContent=text
-    if(mode==='intro'){const small=document.createElement('small');small.textContent='Gold Ring Chase';header.prepend(small)}
+    mode==='picture'?'★  Gold wing  ★':mode==='end'?age<3&&pref.captions!==false?pipLines[1]:'A perfect landing!':mode==='won'?(muted?'Temporary play · ':newBest?'New best! · ':'★ ')+f.points+' pts · '+f.hits+' rings · '+f.t.toFixed(1)+' s':age<3&&pref.captions!==false?pipLines[0]:'Steer · Stick, arrows, drag or tap a ring'
+   const signature=mode+text+f.course.number+f.points+f.hits
+   if(header.dataset.text!==signature){
+    header.dataset.text=signature;header.textContent=text
+    if(['intro','won','fly'].includes(mode)){
+     const small=document.createElement('small')
+     const label='Level '+f.course.number+' · '+f.course.name
+     small.textContent=mode==='fly'?label+' · '+f.points+' pts · '+f.hits+' rings':
+      mode==='intro'?'Gold Ring Chase · '+label:label+' · Best '+records[f.course.number-1].points+' pts'
+     header.prepend(small)
+    }
    }
    if(mode!=='picture')renderer.draw(f,mode,age)
   }

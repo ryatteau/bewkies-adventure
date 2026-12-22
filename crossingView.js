@@ -96,7 +96,7 @@ export function crossingView(models){
      at(shadow(2.68,1.32,.66),0,.022,0,obj)
    }
    scene.add(obj)
-   return {lane,i,obj}
+   return {index:lanes.indexOf(lane),i,obj}
  }))
  const items=toys.map(({x,row},i)=>at(prize(i),x,.34,-row,scene))
  const ring=new Batch().shape('ring',gold,0,0,0,.94,.94,.56,Math.PI/2).mesh()
@@ -106,14 +106,16 @@ export function crossingView(models){
    const aspect=w/h,half=Math.max(5.62,3.97/aspect)
    Object.assign(cam,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
    cam.position.set(0,16,7);cam.lookAt(0,.1,-4);cam.updateProjectionMatrix()
-   for(const {lane,i,obj} of traffic){
+   for(const {index,i,obj} of traffic){
+     const lane=c.lanes[index]
+     if(!lane.log)obj.rotation.y=lane.speed<0?Math.PI:0
      obj.position.set(laneX(lane,t,i),lane.log?-.019:.026,-lane.row)
      if(obj.spin)obj.spin(Math.abs(lane.speed)*t,t)
    }
-   const target=toys[count]||{x:0,row:8}
+   const target=c.toys[count]||{x:0,row:8}
    ring.position.set(target.x,.064,-target.row)
    items.forEach((item,i)=>{
-     item.visible=i>=count
+     item.position.x=c.toys[i].x;item.visible=i>=count
      item.position.y=.34+(g.pref.motion?0:.057*Math.sin(t*4))
      item.rotation.y=g.pref.motion?.44:t*1.7
    })

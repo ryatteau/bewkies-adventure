@@ -67,7 +67,7 @@ export function trailMarks(scene){
  const marks=Array.from({length:8},()=>{let m=shape.clone();m.castShadow=false;m.material=shape.material.clone();scene.add(m);return m})
  return g=>{
    for(let m of marks)m.visible=false
-   const p=g.lead,dest=g.playingFlowers?g.practiceGoal:g.auto||g.goal
+   const p=g.lead,dest=g.trailGoal
    if(!g.inPlay||g.ride||!dest||p.high!=null||p.flight||range(p,dest)<1.46)return
    if(g.t>(g.crumbTime||0)||g.crumbGoal!==dest.id||!g.crumbs){
     g.crumbs=route(p,dest,g.s,p.i);g.crumbTime=g.t+.31;g.crumbGoal=dest.id

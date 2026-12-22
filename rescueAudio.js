@@ -1,15 +1,16 @@
+import {petSounds} from './petSounds.js'
 const notes={
  stone:[174,0],remote:[790],gate:[660,988,1320],crash:[96,57,0],paddle:[0,157],
  found:[523,659,784],gift:[523,659,784,1047],switch:[440,660],soft:[330,294],happy:[494,659,784],jump:[330,660],
- tag:[1320,1760],whine:[550,618,521],call:[188,251],chirp:[1661,2093],squeak:[900,1340,970],
+ tag:[1320,1760],chirp:[1661,2093],squeak:[900,1340,970],
  climb:[260,390,520],toss:[392,659],push:[98,82],sit:[330,392],wag:[493,659],nuzzle:[392,494,587]
 }
 export function audio(g){
- let ctx,out,noise,next=0,index=0
+ let animals,ctx,out,noise,next=0,index=0
  function wake(){
   if(!window.AudioContext)return
   if(!ctx){
-   ctx=new AudioContext();out=ctx.createGain();out.connect(ctx.destination)
+   ctx=new AudioContext();out=ctx.createGain();out.connect(ctx.destination);animals=petSounds(ctx,out)
    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
    const data=noise.getChannelData(0)
    let v=0
@@ -19,31 +20,13 @@ export function audio(g){
  }
  function play(k,volume=.12){
   if(!ctx||g.s.quiet)return
-  if(k==='woof'||k==='mew'){
-   // A quick pitch scoop, voiced harmonics and a breathy attack.
-   const cat=k==='mew',t=ctx.currentTime,len=cat?.49:.23
-   const pitch=cat?510:g.pet===3?152:228
-   const voice=ctx.createOscillator(),air=ctx.createBufferSource()
-   voice.type=cat?'triangle':'sawtooth';air.buffer=noise
-   voice.frequency.setValueAtTime(pitch*.8,t)
-   voice.frequency.exponentialRampToValueAtTime(pitch*1.47,t+len*.26)
-   voice.frequency.exponentialRampToValueAtTime(pitch*.68,t+len)
-   const throat=ctx.createBiquadFilter(),env=ctx.createGain()
-   throat.type='bandpass';throat.frequency.value=cat?1040:670;throat.Q.value=1.75
-   const breath=ctx.createGain();breath.gain.value=cat?.13:1.45
-   air.connect(breath).connect(throat);voice.connect(throat)
-   throat.connect(env).connect(out)
-   env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(volume*2,t+.026)
-   env.gain.exponentialRampToValueAtTime(.001,t+len)
-   for(const src of [voice,air]){src.start(t);src.stop(t+len)}
-   return
-  }
+  if(animals(k,g.pet,volume/.12))return
   const tune=notes[k]||[0]
   tune.forEach((n,i)=>{
    const src=n?ctx.createOscillator():ctx.createBufferSource(),env=ctx.createGain(),t=ctx.currentTime+i*.135
    if(n){
     src.frequency.value=n
-    if(['call','whine','jump','chirp'].includes(k))src.frequency.exponentialRampToValueAtTime(n*.77,t+.16)
+    if(['jump','chirp'].includes(k))src.frequency.exponentialRampToValueAtTime(n*.77,t+.16)
    }else src.buffer=noise
    const len=n?.36:['rain','splash'].includes(k)?.85:.2
    env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(volume,t+.024)

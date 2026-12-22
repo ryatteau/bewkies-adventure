@@ -32,13 +32,13 @@ export function pictureMap(g,box,btn,close){
  const links=[]
  if(!home&&g.goal)btn('🐾 '+g.goal.label,()=>{close();g.walk()},true)
  stops.forEach(([label,x,z,icon],i)=>{
-  const [u,v]=loc(x,z),locked=!home&&z>37&&g.s.index<byId.cross
+  const [u,v]=loc(x,z),locked=!home&&z>37&&g.s.index<=byId.cross
   dot(u,v,35,locked?'#eadac1':'#fff3cf')
   p.textAlign='center';p.font='42px "Segoe UI Emoji"';p.fillStyle='#153f44';p.fillText(locked?'🔒':icon,u,v+14)
   p.font='900 25px Nunito';p.fillText(i+1,u,v-43)
   const go=()=>{
    close()
-   if(locked){g.note('Repair the bridge to reach the far bank.');return}
+   if(locked){g.note(g.step?.id==='cross'?'Select Cross together at the bridge.':'Repair the bridge to reach the far bank.');return}
    g.walk({x,z},label==='Camp'?.32:.68)
   }
   links.push({u,v,go})

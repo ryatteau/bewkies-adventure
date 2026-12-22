@@ -1,11 +1,12 @@
-import {nearRocks} from './rockStack.js'
+import {arcade} from './doghouse.js'
+import {nearRocks,stackName} from './rockStack.js'
 import {rockPlay} from './rockPlay.js'
 import {movieNight,atDoor} from './cabinTV.js'
 import {stories,cover,directPlay,visitStory,restartReminder} from './stories.js'
 import {pictureMap} from './forestMap.js'
 import {launchFlight,reviewPet} from './goldPlay.js'
 import {Rescue,pets,skills,chapters,prizes,awards,pagesWon,loadDur,homeSpots,finds} from './rescueTrail.js'
-import {finish,gates} from './rapids.js'
+import {course} from './rapids.js'
 import {walls,burrow} from './forest.js'
 import {caption} from './rescueCinema.js'
 import {pages} from './rescueBook.js'
@@ -21,16 +22,26 @@ try{db=localStorage}catch{}
 const g=new Rescue(db,walls,(k,v)=>sound.play(k,v)),sound=audio(g)
 if(!g.s.started&&matchMedia('(prefers-reduced-motion: reduce)').matches)g.s.less=true
 const prior=new Saves(db).read()
+const games=arcade(db,prior)
+const request=new URL(location.href).searchParams.get('doghouse')
+const visiting=games.open.has(request)&&['river','rocks','toys','movie'].includes(request)
+function stack(){games.unlock('rocks');clear();drag=null;g.rocks=rockPlay(g,hud,sound,clear,rockScores)}
+function cinema(){games.unlock('movie');clear();drag=null;movieNight(g,hud,clear,action)}
 const rockSwap=()=>!!(prior.settings?.swap||g.s.swap)
 const original=first.slice(0,4).map(([id,title,a,b])=>({title,text:a+' '+b,art:'./assets/book/'+id+'.webp'}))
 for(let i=0;i<10;i++)if(story.some(o=>o.chapter===i+1&&prior.flags[o.id])&&prior.chapter>i){
  const r=recap(prior,i)
  original.push({title:r.heading,text:r.memory,art:'./assets/book/'+r.image+'.webp'})
 }
+let recordLevel=1
 let gameView,active=true,pad=false,buttons=[],page=0,book=[],previous='',readerOrigin='',backAction,dirty=true
 const keys=new Set(),stick=[0,0]
 function clear(){keys.clear();stick.fill(0);$('stick').firstElementChild.style.transform=''}
 const greeting=new Audio()
+function rockScores(){
+ recordLevel=Math.min(g.rocks.records.length,g.rocks.game.number)
+ panel('rockRecords')
+}
 function canBoard(){
  return g.mode==='play'&&!g.home&&!g.busy&&!g.nav&&g.p.z>37.18&&g.dist(Math.max(3,Math.min(7,g.p.x)),37.9)<2.6
 }
@@ -56,7 +67,7 @@ const pictures={
  'Watch again':'🎬','Keep going':'▶️','Next page':'➡️','Previous':'⬅️','Close book':'📕',
  'Nap in the teal tent':'⛺','Walk me there':'🐾','Got it':'👍','Quiet':'🔇','Big buttons':'🔍',
  'Less motion':'🍃','Low detail':'🌱','Gold paws':'🐾','Bewkie':'🐶','Kiki':'🐱','Chester':'🐈','Draco':'🐕',
- 'Tents':'⛺','Boats':'🛶','Beehives':'🐝','Look again':'👀','Launch canoe':'🛶','Race again':'🔄',
+ 'Tents':'⛺','Boats':'🛶','Beehives':'🐝','Look again':'👀','Launch canoe':'🛶','Race again':'🔄','Next level':'🛶','My scores':'🏆','Earlier':'◀','Later':'▶',
  'Go home':'🌷','Stay ashore':'↩️','See you later!':'👋','Finish fetch':'🏁','Done':'✅'
 }
 function pick(i){g.change(i);dirty=true}
@@ -116,6 +127,7 @@ function showMenu(){
  const line=text=>add('p',text,box)
  const nav=document.createElement('nav')
  function btn(label,fn,primary=false){
+  if(visiting&&['Back to trail','Return to trail','Stay ashore','Outside','Finish fetch','Done'].includes(label))label='Doghouse games'
   const el=add('button',label,nav)
   const icon=pictures[label]||pictures[label.split(' · ')[0]]
   if(icon){el.dataset.pic=icon;el.setAttribute('aria-label',label)}
@@ -156,20 +168,56 @@ function showMenu(){
   for(const [id,label] of homeSpots)if(id!=='books')btn(label,()=>id==='cuddle'?g.cuddle():panel(id))
   back(pause)
   break
- case 'riverStart':
-  heading('Ride the rapids','Red canoe')
+ case 'riverStart':{
+  const route=course(g.nextRiver)
+  heading(route.name,'Level '+route.number+' · Louie’s red canoe')
   line(pad?'Steer with the left stick. Tap A to paddle.':'Steer with the arrows, WASD or the circle. Tap Paddle or press Space for speed.')
-  line('Race through the red flags for boosts. Dodge the rocks and ride all four drops!')
-  btn('Launch canoe',()=>{clear();g.launchCanoe()},true)
+  line('Help Louie through '+route.gates.length+' gates and '+route.falls.length+' drops. Dodge the rocks!')
+  btn('Launch canoe',()=>{clear();g.launchCanoe(route)},true)
+  if(g.records.length)btn('My scores',()=>{recordLevel=g.records.length;panel('riverRecords')})
   back(close,'Stay ashore')
   break
- case 'riverFinish':
-  heading(g.river.score===gates.length?'Perfect run!':'Made it ashore!','Red canoe')
+ }
+ case 'rockRecords':{
+  const {records}=g.rocks,r=records[recordLevel-1]
+  const total=records.reduce((sum,row)=>sum+row.wins,0)
+  heading(stackName(recordLevel),'Level '+recordLevel+' · '+total+(total===1?' tower':' towers')+' overall')
+  line('🏆 '+r.points+' pts · Fastest '+(r.ms/1000).toFixed(1)+' s')
+  line('Wins '+r.wins+' · No spills '+r.clean+' · Best streak '+r.best)
+  line('Fewest spills '+r.spills+' · Fewest hints '+r.hints)
+  btn('Stack again',()=>{g.rocks.reset(recordLevel);close()},true)
+  if(recordLevel>1)btn('Earlier',()=>{recordLevel--;panel(m)})
+  if(recordLevel<records.length)btn('Later',()=>{recordLevel++;panel(m)})
+  back(close)
+  break
+ }
+ case 'riverRecords':{
+  const route=course(recordLevel),r=g.records[recordLevel-1]
+  const total=g.records.reduce((sum,row)=>sum+row.runs,0)
+  const runs=n=>n+(n===1?' run':' runs')
+  heading(route.name,'Level '+recordLevel+' · '+runs(total)+' overall')
+  line('🏁 '+runs(r.runs)+'   ·   ⭐ '+r.perfect+' perfect')
+  line('Best gates '+r.gates+' / '+route.gates.length+'   ·   Fastest '+(r.ms/1000).toFixed(1)+' s')
+  line('Longest streak '+r.streak+'   ·   Fewest bumps '+r.bumps)
+  btn('Race again',()=>{clear();g.launchCanoe(route)},true)
+  if(recordLevel>1)btn('Earlier',()=>{recordLevel--;panel(m)})
+  if(recordLevel<g.records.length)btn('Later',()=>{recordLevel++;panel(m)})
+  back(()=>panel('riverStart'))
+  break
+ }
+ case 'riverFinish':{
+  const {number,name,gates}=g.river.route
+  heading(g.river.score===gates.length?'Perfect run!':'Made it ashore!','Level '+number+' · '+name)
   line(g.river.score+' / '+gates.length+' gates · '+(g.river.t-2).toFixed(1)+' s')
-  line('Best streak · '+g.river.best+'     Bumps · '+g.river.hits)
-  btn('Race again',()=>{clear();g.launchCanoe()},true)
+  line('Streak '+g.river.best+' · Bumps '+g.river.hits)
+  const record=g.records[number-1]
+  line('🏆 Best gates '+record.gates+' · Fastest '+(record.ms/1000).toFixed(1)+' s')
+  if(g.river.newBest)line('⭐ New best for '+g.river.newBest+'!')
+  btn('Next level · '+(number+1),()=>{clear();g.launchCanoe(course(number+1))},true)
+  btn('Race again',()=>{clear();g.launchCanoe(g.river.route)})
   back(()=>{clear();g.leaveCanoe()},'Return to trail')
   break
+ }
  case 'porcupine':
   shade.className='question'
   if(g.returnPanel===''){
@@ -205,13 +253,14 @@ function showMenu(){
   btn('Keep playing',close,true)
   if(g.rocks){
    btn('Start over',()=>{g.rocks.reset();close()})
+   if(g.rocks.records.length)btn('My scores',rockScores)
    btn('Back to trail',()=>{g.rocks.leave();close()})
    btn('Settings',settings)
   }else if(g.cabin){
    btn('Settings',()=>panel('settings'))
    btn('Outside',()=>{close();g.cabin.tv.leave()})
   }else if(g.river){
-   btn('Restart run',()=>{clear();g.launchCanoe()})
+   btn('Restart run',()=>{clear();g.launchCanoe(g.river.route)})
    btn('Return to trail',()=>{clear();g.leaveCanoe()})
   }else if(g.fetching){
    btn('Finish fetch',()=>g.endFetch())
@@ -300,7 +349,7 @@ function showMenu(){
   for(const id of list){
    const [name,slot]=prizes[id]
    if(slot==='keepsake')line('On display · '+name)
-   else btn((g.gear[g.pet][id]||b.placed.includes(id)?'✓ ':'')+name,()=>m==='toys'?g.fetch(id):g.equip(id))
+   else btn((g.gear[g.pet][id]||b.placed.includes(id)?'✓ ':'')+name,()=>m==='toys'?(games.unlock('toys'),g.fetch(id)):g.equip(id))
   }
   back(close,'Done')
   break
@@ -324,10 +373,11 @@ function action(a,source){
  }
  if(g.rocks){
    if(a==='pause')panel('pause')
+   else if(a==='map'&&g.rocks.records.length)rockScores()
    else g.rocks.input(a)
    return
  }
- if(a==='ok'&&nearRocks(g)){clear();drag=null;g.rocks=rockPlay(g,hud,sound,clear);return}
+ if(a==='ok'&&nearRocks(g)){stack();return}
  if(g.cabin){
    if(a==='pause')panel('pause')
    else if(a==='friends'&&g.cabin.phase==='walk')panel('friends')
@@ -335,9 +385,9 @@ function action(a,source){
    else g.cabin.tv.input(a)
    return
  }
- if(a==='ok'&&atDoor(g)){clear();drag=null;movieNight(g,hud,clear,action);return}
+ if(a==='ok'&&atDoor(g)){cinema();return}
  if(a==='stories'&&!g.act&&!g.film){storyHome();return}
- if(a==='talk'&&canBoard())panel('riverStart')
+ if(a==='talk'&&canBoard()){games.unlock('river');panel('riverStart')}
  else if(a==='talk'&&canTalk()){
   g.angle=0;g.watchTime=0;g.returnPanel=''
   panel('porcupine')
@@ -398,11 +448,11 @@ function ui(){
  $('talk').hidden=!canTalk()&&!boat
  text('talk',(pad?'LB':'T')+(boat?' · Ride the rapids':' · Talk to the porcupine'))
  if(g.river){
-   const a=g.river
+   const a=g.river,{number,gates,finish,name}=a.route
    hud.className='river'
    $('hint').hidden=true;$('paw').hidden=false
-   text('chapter',a.score+' / '+gates.length+' gates · '+Math.ceil(finish-a.z)+' m left')
-   text('goal',a.t<2?'Get ready…':Math.round(a.speed*3.6)+' km/h · '+(a.t-2).toFixed(1)+' s')
+   text('chapter','Lv '+number+' · '+a.score+' / '+gates.length+' gates · '+Math.ceil(finish-a.z)+' m left')
+   text('goal',a.t<2?name+' · Louie':Math.round(a.speed*3.6)+' km/h · '+(a.t-2).toFixed(1)+' s')
    text('toast',a.notice?a.message:'')
    text('friend',pad?'B · Pause':'Pause')
    text('paw',pad?'A · Paddle':'Paddle')
@@ -564,14 +614,23 @@ function fail(e){
 let flying=false
 function fly(i){
  if(flying)return
- flying=true;clear();sound.tick(false)
+ games.unlock('gold');flying=true;clear();sound.tick(false)
  launchFlight(gameView.models,i,{...g.s,equip:g.gear[i],swap:prior.settings?.swap||g.s.swap},'Back to garden',()=>{
    flying=false;clear();connected=false;dirty=true
  })
 }
 try{
  gameView=await view(canvas)
- if(directPlay())playTrail();else panel('title')
+ if(visiting){
+  // Use the saved trail position, without starting or consuming a pending chapter.
+  if(request==='toys'){g.goHome();panel('toys')}
+  else{
+   g.mode='play'
+   if(request==='river')panel('riverStart')
+   if(request==='rocks')stack()
+   if(request==='movie')cinema()
+  }
+ }else if(directPlay())playTrail();else panel('title')
  if(reviewPet()!=null)fly(reviewPet())
  let last=0,raf,was=''
  new ResizeObserver(()=>{if(g.panel==='choice')gameView.draw(g)}).observe(card)
@@ -579,6 +638,9 @@ try{
   try{
    const dt=last?Math.min(.11,(now-last)*.001):0;last=now
    if(flying){raf=requestAnimationFrame(frame);return}
+   if(visiting&&!g.panel&&!g.rocks&&!g.act&&!g.cabin){
+    location.replace('./index.html?doghouse=1');return
+   }
    if(active)update(dt)
    if(active&&g.panel==='porcupine')g.watchTime+=dt
    sound.tick(active);ui()

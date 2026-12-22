@@ -1,11 +1,12 @@
 import {enter,driveTick,pauseDrive} from './coinQuest.js'
 import {toyCar} from './coinRun.js'
-import {Crossing,atDoor} from './crossing.js'
+import {arcade} from './doghouse.js'
+import {atDoor} from './crossing.js'
 import {rolling} from './rollover.js'
 import {sceneDurations,voiceBeats,playbackState} from './moments.js'
 import {nearTire,moveTire} from './tireplay.js'
 import {stepSwing,littleDoor} from './solids.js'
-import {fresh,all,by,returnedRope,petNames,next,available,record,range,bearing,wrap,places,raining,chapters,times,book} from './trail.js'
+import {huntLevels,huntRound,huntItems,shinies,huntTarget,fresh,all,by,returnedRope,petNames,next,available,record,range,bearing,wrap,places,raining,chapters,times,book} from './trail.js'
 import {point,advance,rampEntry,walkRamp,stable,clear,ground,high,nearest,hop,fly,route,canReach,approach,bodyHit,separateSwing} from './routes.js'
 import {group,skill,friends,act} from './pack.js'
 import {clamp,mix} from './roster.js'
@@ -14,15 +15,50 @@ const flowers=[by.flower0,by.flower1,by.flower2]
 export const custom=['round','star','trust']
 export class Adventure{
  constructor(db,fx=()=>{},voice=()=>{}){
-  this.db=db;this.fx=fx;this.voice=voice;this.s=db.read();this.pack=group(this.s)
+  this.db=db;this.fx=fx;this.voice=voice;this.s=db.read();this.arcade=arcade(db.db,this.s);this.pack=group(this.s)
+  if(this.s.flags.hunt||this.s.flags.treasure)this.arcade.unlock('hunt')
   this.t=this.serial=this.orbit=this.pitch=this.yaw=this.idle=this.trail=this.zoom=this.collect=this.rainTime=0
   this.practice=[0,0,0];this.device='key';this.page('title');this.rescue=null;this.lastProgress=1e5;this.nextSave=0
   this.rainTime=raining(this.s)?3:0;this.weather=0;this.hint=0;this.msg='';this.until=0;this.log=[];this.tracks=[];this.step=0
  }
+ get huntLevel(){return Math.min(huntLevels,this.s.huntRun?.round||huntRound(this.arcade.hunt))}
+ get objects(){
+  return this.s.flags.hunt?all.filter(o=>!shinies.includes(o)).concat(huntItems(this.s)):all
+ }
+ startHunt(fromHouse=false){
+  if(fromHouse){
+   this.huntHome={pack:this.pack,s:this.s,yaw:this.yaw}
+   this.s=structuredClone(this.s)
+   this.pack=group({...this.s,x:by.hunt.x,z:by.hunt.z-.32})
+   this.auto=this.rest=this.contact=null
+  }
+  this.page('play')
+  if(!this.s.flags.hunt)this.complete(by.hunt)
+  this.face(huntTarget(this.s))
+ }
+ leaveHunt(){
+  this.auto=null
+  if(this.huntHome){
+   this.save()
+   Object.assign(this,this.huntHome)
+   this.huntHome=null;this.resetCamera=true;this.page('doghouse')
+  }else this.page('play')
+ }
  get lead(){return this.pack[this.s.pet]}
  get pref(){return this.s.settings}
- get goal(){let o=next(this.s);return o?.id==='trade'&&this.s.time<2?{...by.evening,id:'night',text:'Nap until evening'}:o}
- get tireReady(){return nearTire(this)}
+ get goal(){if(this.huntHome)return;let o=next(this.s);return o?.id==='trade'&&this.s.time<2?{...by.evening,id:'night',text:'Nap until evening'}:o}
+ get huntRange(){
+  // The picture map and explicit help remain available at every level.
+  return this.pref.trail||this.auto?Infinity:[Infinity,24,18,14,10,7][this.huntLevel-1]
+ }
+ get trailGoal(){
+  if(this.playingFlowers)return this.practiceGoal
+  if(this.auto)return this.auto
+  const hunt=huntTarget(this.s)
+  if(!hunt||this.hint&&this.goal)return this.goal
+  if(hunt===by.treasure||range(this.lead,hunt)<=this.huntRange)return hunt
+ }
+ get tireReady(){return !this.huntHome&&nearTire(this)}
  get inPlay(){return this.mode==='play'}
  get scene(){return this.show?.id}
  get memories(){
@@ -35,7 +71,7 @@ export class Adventure{
  get wheelTurns(){return this.flowerPractice?this.practice:this.s.parts}
  get playingFlowers(){
   const p=this.lead
-  return this.flowerPractice&&p.high==null&&Math.abs(p.x-25)<2.37&&p.z>17&&p.z<25.85&&!this.auto
+  return !this.huntHome&&this.flowerPractice&&p.high==null&&Math.abs(p.x-25)<2.37&&p.z>17&&p.z<25.85&&!this.auto
  }
  get lights(){return this.wheelTurns.filter((n,i)=>n===i+2).length}
  get practiceGoal(){
@@ -55,12 +91,24 @@ export class Adventure{
  save(){
   let p=this.lead,s=this.s
   if(p.high==null&&!p.onRamp&&!p.flight&&!this.ride){s.x=p.x;s.z=p.z;s.safe=[p.x,p.z]}
-  this.db.save(s);this.nextSave=this.t+4
+  if(this.huntHome){
+   // Replay from the doghouse writes only the hunt, never the story position.
+   const original=this.huntHome.s
+   for(const id of ['hunt','treasure',...shinies.map(o=>o.id)]){
+    if(s.flags[id])original.flags[id]=true
+    else delete original.flags[id]
+   }
+   if(s.huntRun)original.huntRun={...s.huntRun}
+   else delete original.huntRun
+   if(s.flags.treasure&&!original.book.includes('treasure'))original.book.push('treasure')
+   this.db.save(original)
+  }else this.db.save(s)
+  this.nextSave=this.t+4
  }
  pause(){
   if(this.rally){pauseDrive(this);return}
   if(this.crossing){
-    if(this.crossing.phase!=='won'){this.crossing.phase='pause';this.crossing.buffer=null;this.page('crossing')}
+    if(['enter','run'].includes(this.crossing.phase)){this.crossing.phase='pause';this.crossing.buffer=null;this.page('crossing')}
     return
   }
   if(this.inPlay||this.mode==='film'){if(!this.show?.replay)this.save();this.resume=this.mode;this.page('pause')}}
@@ -99,6 +147,7 @@ export class Adventure{
  target(){
   let p=this.lead,o=this.goal
   if(p.flight||p.onRamp)return
+  if(this.huntHome)return nearest([...huntItems(this.s),by.treasure].filter(item=>available(this.s,item)&&canReach(p,item,this.s,1.38)),p)
   if(o&&canReach(p,o,this.s,o.id==='swing'?2.1:1.85))return o
   if(this.fly&&(p.high===0||p.high==null&&range(p,{x:10,z:14})<1.87))return {id:'gold',text:'Gold Ring Chase',pet:-1}
   if(p.high!=null)return
@@ -109,12 +158,13 @@ export class Adventure{
    if(wheel)return {...wheel,practice:true}
   }
   if(this.s.bed&&canReach(p,returnedRope,this.s,1.18))return returnedRope
-  const item=nearest(all.filter(x=>(x.id!=='toy'||!this.s.bed)&&available(this.s,x)&&canReach(p,x,this.s,x.id==='scratch'?1.55:1.38)),p)
+  const item=nearest(this.objects.filter(x=>(x.id!=='toy'||!this.s.bed)&&available(this.s,x)&&canReach(p,x,this.s,x.id==='scratch'?1.55:1.38)),p)
   if(!item&&canReach(p,toyCar,this.s,1.84))return toyCar
   return item?.id==='robot'&&p.i===1?{...item,pet:1}:item
  }
  help(){this.trail=50;this.face();this.page('help');this.voice('help')}
- guide(obj=this.goal){
+ guide(obj=this.goal||huntTarget(this.s)){
+  if(shinies.includes(obj))obj=huntItems(this.s).find(o=>o.id===obj.id)
   this.page('play');this.rest=null;this.trail=50;this.idle=0;this.hint=0
   if(!obj){this.voice('free');this.say('Explore with friends!');return}
   this.auto=obj;this.path=[];this.pathAge=0;this.face(obj);this.s.assistance++;this.voice(obj.id in by||obj.id==='night'?obj.id:'walk')
@@ -130,6 +180,7 @@ export class Adventure{
  use(o=this.target(),assist=false){
   let p=this.lead,s=this.s
   if(this.rest){this.rest=null;return}
+  if(o?.id==='juke'&&this.retryJukebox){this.retryJukebox();return}
   if(o?.id==='gold'){this.fly(false);return}
   if(!o){if(p.high!=null)skill(this);else if(p.i===1&&range(nearest(high,p),p)<2.6)skill(this);else this.hop();return}
   if(!canReach(p,o,s,o.id==='swing'?2.1:1.88)){this.voice('blocked');this.say('Come around to the open side.');return}
@@ -137,7 +188,7 @@ export class Adventure{
   if(id==='roadster'&&this.target()===toyCar){enter(this);return}
   if(id==='crossing'&&atDoor(p)){
     this.auto=this.contact=null;p.speed=p.gait=0
-    this.save();this.crossing=new Crossing();this.page('crossing');this.fx('tap');return
+    this.save();this.arcade.refresh();this.page('doghouse');this.fx('tap');return
   }
   if(id==='nap'){this.page('nap');return}
   if(id==='night'){s.time=2;this.cue();this.save();return}
@@ -170,7 +221,19 @@ export class Adventure{
  }
  complete(o){
   let s=this.s,p=this.lead,{id,fx,after}=o,old=s.chapter
+  const run=s.huntRun
   if(!record(s,id))return
+  if(id==='hunt'){
+   this.arcade.unlock('hunt')
+   s.huntRun={round:huntRound(this.arcade.hunt),seconds:0}
+   this.huntResult=null
+  }
+  if(id==='treasure'){
+   const level=Math.min(huntLevels,run?.round||1,this.arcade.hunt.length+1),seconds=run?.seconds||0
+   const points=300+50*(level-1)+Math.max(0,Math.round(300-seconds*5))
+   this.arcade.record('hunt',level,points,true,seconds)
+   this.huntResult={level,seconds,points}
+  }
   this.auto=null;this.zoom=0;this.idle=0;this.hint=0;this.lastProgress=1e5;this.trail=8
   let actor=o.pet<0?p:this.pack[o.pet]
   if(actor!==p){actor.job=point(o.x-.74,o.z-.12);actor.wait=0}
@@ -236,6 +299,7 @@ export class Adventure{
     }
   }
   if(id!=='finish'&&this.s.flags[id])this.againUntil=this.t+6
+  if(id==='treasure'&&this.huntResult){this.againUntil=0;this.page('huntWon');return}
   if(id==='finish'){
    this.page('end');return
   }
@@ -268,6 +332,10 @@ export class Adventure{
   if(['title','crew'].includes(this.mode)){this.t+=dt;this.orbit+=lx*dt*2;return}
   if(!this.inPlay&&this.mode!=='film')return
   this.t+=dt
+  if(this.inPlay&&this.s.flags.hunt){
+   this.s.huntRun??={round:1,seconds:0}
+   this.s.huntRun.seconds+=dt
+  }
   if(!this.show?.replay){
     this.swingTime=(this.swingTime||0)+dt
     if(this.ride){
@@ -283,7 +351,10 @@ export class Adventure{
    if(id==='picnic'&&old<1.69&&t>=1.69)this.fx('squeak')
    const beat=voiceBeats[id]
    if(beat&&by[id].after&&old<beat&&t>=beat)this.voice('after_'+id,!!sh.replay)
-   if(t>=lengths[id])this.endScene()
+   if(t>=lengths[id]){
+     this.endScene()
+     if(id==='juke'&&!sh.replay)this.onTuneFinished?.()
+   }
    return
   }
   const s=this.s,p=this.lead,goal=this.goal,look=Math.abs(lx)+Math.abs(ly)>.01

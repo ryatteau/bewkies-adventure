@@ -1,3 +1,4 @@
+import {pages} from './doghouse.js'
 import {start,step,winners,useTrick,recover} from './coinRun.js'
 export function leave(g){
  const q=g.rally
@@ -11,8 +12,9 @@ function phase(g,name){
  g.page('rally')
 }
 export function enter(g,replay=false){
- if(!replay)g.save()
- g.rally={...start(g.s.pet,true),returnTo:g.mode,focus:g.focus,replay,manual:!!g.manualDrive,first:replay}
+ if(!replay){g.save();g.arcade.unlock('car')}
+ const records=g.arcade.car
+ g.rally={...start(g.s.pet,true,Math.random,records.length+1),records,returnTo:g.mode,focus:g.focus,replay,manual:!!g.manualDrive,first:replay}
  phase(g,replay?'prize':'invite')
 }
 export function pauseDrive(g){
@@ -25,6 +27,7 @@ function cash(g){
  if(q.paid||q.replay)return
  q.first=q.first||!s.hubcap;q.paid=true;s.hubcap=true
  if(!q.solo){
+  g.arcade.record('car',q.level,c.score,winners(q).includes(c),q.elapsed)
   s.bests??=[0,0,0,0]
   q.best=c.score>s.bests[c.id]
   s.bests[c.id]=Math.max(c.score,s.bests[c.id])
@@ -39,9 +42,11 @@ function finish(g){
 export function choices(q){
  if(q.paused&&q.phase!=='drive')return [['resume','Continue'],['exit','Back to my adventure']]
  if(q.paused)return [['resume','Keep driving'],['throttle',q.manual?'Gas • Manual':'Gas • Automatic'],['help','Help me turn around'],['exit','Back to my adventure']]
+ const scores=['scores','My scores'],exit=['exit',q.returnTo==='doghouse'?'Doghouse games':'Back']
  switch(q.phase){
- case 'invite':return [['race','Coin Run'],['solo','Just drive'],['exit','Back']]
- case 'results':return [['again','Drive again'],['exit','Back to my adventure']]
+ case 'records':return [['repeat','Race this level'],...pages(q.page,q.records),['return','Back']]
+ case 'invite':return [['race','Coin Run · Level '+q.level],['solo','Just drive'],...(q.records.length?[scores]:[]),exit]
+ case 'results':return [['advance','Next level · '+(q.level+1)],['again','Drive again'],scores,exit]
  case 'ten':return [['more','Keep driving'],['exit','Head back']]
  default:return []
  }
@@ -54,8 +59,11 @@ export function driveCommand(g,a){
     g.focus=(g.focus+list.length+(['left','up'].includes(a)?-1:1))%list.length;g.fx('next');return
   }
   if(a==='ok')a=list[g.focus][0]
-  if(a==='pause'||a==='back')a=q.paused?'resume':q.phase==='ten'?'more':'exit'
+  if(a==='pause'||a==='back')a=q.paused?'resume':q.phase==='records'?'return':q.phase==='ten'?'more':'exit'
   if(!list.some(([id])=>id===a))return
+  if(a==='scores'){q.from=q.phase;q.page=Math.min(q.level,q.records.length);phase(g,'records');return}
+  if(a==='earlier'||a==='later'){q.page+=a==='earlier'?-1:1;phase(g,'records');return}
+  if(a==='return'){phase(g,q.from);return}
   if(a==='exit'){
     if(q.replay||q.phase==='invite'||['prize','return'].includes(q.phase))leave(g)
     else{q.paused=false;finish(g)}
@@ -64,10 +72,11 @@ export function driveCommand(g,a){
     q.paused=false;g.page('rally');g.focus=q.old
   }else if(a==='throttle')g.manualDrive=q.manual=!q.manual
   else if(a==='more')phase(g,'drive')
-  else if(['race','solo','again'].includes(a)){
-    g.rally={...start(c.id,a==='solo'),returnTo:q.returnTo,focus:q.focus,manual:q.manual,first:q.first}
-    phase(g,a==='again'?'count':'board')
-    if(a==='again')g.fx('bell')
+  else if(['race','solo','again','advance','repeat'].includes(a)){
+    const level=a==='repeat'?q.page:q.level+Number(a==='advance')
+    g.rally={...start(c.id,a==='solo',Math.random,level),records:q.records,returnTo:q.returnTo,focus:q.focus,manual:q.manual,first:q.first}
+    phase(g,['solo','race'].includes(a)?'board':'count')
+    if(g.rally.phase==='count')g.fx('bell')
   }
   return
  }

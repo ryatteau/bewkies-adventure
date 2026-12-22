@@ -1,13 +1,14 @@
+import {postMenu} from './crossing.js'
 import {coinHud} from './coinHud.js'
 import {toyCar} from './coinRun.js'
 import {subtitle} from './moments.js'
 import {brush} from './interface.js'
 import {options} from './input.js'
-import {by,petNames,book,places,range,bearing,wrap,chapters,times,all,available} from './trail.js'
+import {shinies,huntTarget,by,petNames,book,places,range,bearing,wrap,chapters,times,all,available} from './trail.js'
 import {nearest,high,route,ground,paths,trees,walls} from './routes.js'
 import {clamp,mix} from './roster.js'
 const ink='#102f3b',teal='#0a6862',gold='#ffc453',paper='#fff6df',white='#fffdf5',tau=Math.PI*2
-const headers={extras:'Friends & help',library:'Books & movies',againStory:'Restart The Great Escape?',memories:'Replay a scene',switch:'Choose a friend',pause:'A little break',help:'Need a paw?',settings:'Make it yours',book:'Our little adventures',shape:'Find the match',nap:'A perfect place to rest',rest:'What sounds good?',map:'Our neighborhood',trust:'Make a friend',end:'Home, sweet home',controls:'How to play',replace:'Replace your adventure?',far:'Go or call?'}
+const headers={doghouse:'Doghouse games',extras:'Friends & help',library:'Books & movies',againStory:'Restart The Great Escape?',memories:'Replay a scene',switch:'Choose a friend',pause:'A little break',help:'Need a paw?',settings:'Make it yours',book:'Our little adventures',shape:'Find the match',nap:'A perfect place to rest',rest:'What sounds good?',map:'Our neighborhood',trust:'Make a friend',end:'Home, sweet home',controls:'How to play',replace:'Replace your adventure?',far:'Go or call?'}
 export function ui(c,g,view,input,audio){
  let {box,dot,label,icon,line,logo,title}=brush(c),{device,s,pref,mode,t,lead:p}=g
  let W=g.W,H=g.H,mid=W/2,port=W/H<1.07,phone=innerHeight<560||innerWidth<600
@@ -62,7 +63,7 @@ export function ui(c,g,view,input,audio){
    if(q.phase==='enter')return
    const bw=Math.min(484,W-132)
    const stacked=W<936
-   pill('PUPPY POST   •   '+q.count+' / 2 TOYS',stacked?mid:mid-264,39,Math.min(324,bw),44,ink,gold)
+   pill('PUPPY POST '+q.level+' • '+q.count+' / 2 TOYS',stacked?mid:mid-264,39,Math.min(324,bw),44,ink,gold)
    pill(q.goal,stacked?mid:mid+137,stacked?92:39,stacked?Math.min(544,W-26):459,45,teal)
    if(q.phase==='run'){
      badge('pause','Ⅱ',W-45,45,29)
@@ -78,14 +79,14 @@ export function ui(c,g,view,input,audio){
      return
    }
    c.fillStyle='#0a21357d';c.fillRect(0,0,W,H)
-   const won=q.phase==='won',w=Math.min(494,W-34),y=H/2
-   box(mid,y,w,317,34,paper,ink,4)
-   icon('paw',mid,y-99,49,gold)
-   label(q.goal,mid,y-39,37,ink,900,'',0,w-26)
-   const select=pad?'A   ':touch?'':'Enter   '
-   button([won?'ok':'resume',won?'🌷':'▶',(g.focus?'':select)+(won?'Back to the garden':'Keep playing')],mid,y+37,w-58,58,!g.focus)
-   if(!won)button(['exit','↩',(g.focus?select:pad?'B   ':touch?'':'Q   ')+'Leave crossing'],mid,y+111,w-58,54,g.focus===1)
-   else label('Both toys delivered!',mid,y+103,24,teal,900)
+   const records=g.arcade.post,list=postMenu(q,records),scores=q.phase==='records',n=scores?q.page:q.level
+   const w=Math.min(510,W-34),y=(H-180-list.length*68)/2,r=records[n-1]
+   box(mid,H/2,w,H-2*y,34,paper,ink,4)
+   label(scores?'My scores · Level '+n:q.goal,mid,y+43,36,ink,900,'',0,w-26)
+   const stats=scores?r.runs+(r.runs===1?' run':' runs')+' · Best '+r.best:(q.points?q.points+' points · ':'')+q.t.toFixed(1)+' s · '+q.bumps+' bumps'
+   label(stats,mid,y+89,24,teal,900,'',0,w-24)
+   label(g.arcade.temporary?'Temporary play':scores?'Fastest '+(r.ms/1000).toFixed(1)+' s · Fewest bumps '+r.bumps:'Level '+n+(r?' · Best '+r.best:''),mid,y+123,21,ink,900,'',0,w-24)
+   list.forEach(([a,name],i)=>button([a,({again:'🔄',advance:'⭐',exit:'🏠',resume:'▶',scores:'🏆',earlier:'◀',later:'▶'})[a]||'↩',name],mid,y+184+i*68,w-56,54,g.focus===i))
    return
  }
  const list=options(g)
@@ -117,7 +118,7 @@ export function ui(c,g,view,input,audio){
    button(['ok','paw',(touch?'':key+'   ')+'Back'],W-115,H-61,183,57,true)
    if(pref.captions)pill('Hello, '+petNames[p.i]+'!',mid,port?135:H-59,Math.min(268,W-44))
  }else if(mode==='play'){
-   const near=g.target(),guide=g.playingFlowers?g.practiceGoal:g.auto||goal,loud=g.hint>=2||g.trail>0||pref.trail
+   const hunt=huntTarget(s),near=g.target(),guide=g.trailGoal,loud=g.hint>=2||g.trail>0||pref.trail
    if(range(p,toyCar)<5&&near!==toyCar){
     const a=project(toyCar.x,.89,toyCar.z)
     if(a.front&&a.y>125&&a.y<H-152){dot(a.x,a.y,25,gold,ink,2);sticker('🚗',a.x,a.y,31)}
@@ -135,8 +136,8 @@ export function ui(c,g,view,input,audio){
     if(!off)icon('down',u,v+37,21,white,5)
     }
    }
-   for(let o of all){
-     if(o===goal||o===near||o.chapter>0&&o.chapter!==s.chapter||!available(s,o)||range(p,o)>4.85)continue
+   for(let o of g.objects){
+     if(g.huntHome&&!shinies.some(item=>item.id===o.id)||o.id===guide?.id||o===goal||o.id===near?.id||o.chapter>0&&o.chapter!==s.chapter||!available(s,o)||range(p,o)>4.85)continue
      let u=project(o.x,.81,o.z)
      if(u.front&&u.y>110&&u.y<H-142){dot(u.x,u.y,19,'#fff7dbeb',teal,2);sticker(o.icon,u.x,u.y,21)}
    }
@@ -153,6 +154,16 @@ export function ui(c,g,view,input,audio){
    badge('title','🏠',W-rad-24,top+2*rad+23,rad-3)
    badge('help','💡',W-rad-24,top+4*rad+39,rad,pad?'↑':touch?'':'H',g.hint>1?gold:paper)
    let current=goal||near,text=g.taskText()||places[s.landmark][0]
+   if(hunt&&!g.playingFlowers&&!g.auto&&g.hint<3){
+    const count=shinies.filter(o=>s.flags[o.id]).length
+    const place={goldCoin:'Blue cottage',silverKey:'Picnic blanket',blueGem:'Creek',treasure:'Back to the stump'}
+    if(!goal){current=hunt;text=hunt.place||place[hunt.id]}
+    const width=Math.min(328,W-154)
+    box(mid,119,width,49,24,teal)
+    sticker(hunt.id==='treasure'?'🦝':hunt.icon,mid-width/2+26,119,29)
+    label('Lv '+g.huntLevel+'   '+count+' / 3   '+(goal?(hunt.place||place[hunt.id]):Math.floor(s.huntRun?.seconds||0)+' s'),mid+16,120,22,white,0,'',0,width-64)
+   }
+   if(near?.id==='hunt'&&!goal)text='Treasure hunt'
    if(g.playingFlowers){
      current=g.practiceGoal||by.flower0
      text=g.lights===3?'All three lit!':'Light the flowers  '+g.lights+' / 3'
@@ -170,7 +181,7 @@ export function ui(c,g,view,input,audio){
      let x=touch?108:mid,y=touch?H-(port?151:114):130
      if(!touch)pill(pad?'Left stick     ↑     Walk':'W     ↑     Walk',mid,y,232,51,teal)
      else {dot(x,y+wave*28,27,gold,ink,3);icon('up',x,y+wave*28,26,ink)}
-   }else if(g.flash&&g.t-g.flash.time<1.42){
+   }else if(!hunt&&g.flash&&g.t-g.flash.time<1.42){
      let q=g.t-g.flash.time
      dot(mid,133,33,teal,paper,2);icon('check',mid,133,29+6*Math.sin(Math.PI*q),paper,4)
    }
@@ -187,11 +198,11 @@ export function ui(c,g,view,input,audio){
      return
    }
    if(near?.id==='gold'||near?.id==='crossing'||near===toyCar){
-     button(['ok','paw',(touch?'':key+'   ')+(near?.id==='gold'?near.text:near===toyCar?toyCar.text:s.goldenPaw?'Play Puppy Post':'Enter doghouse')],port&&touch?mid+72:mid,H-(port?121:54),Math.min(322,W-196),62,true)
+     button(['ok','paw',(touch?'':key+'   ')+(near?.id==='gold'?near.text:near===toyCar?toyCar.text:'Doghouse games')],port&&touch?mid+72:mid,H-(port?121:54),Math.min(322,W-196),62,true)
      return
    }
    const short={butterfly:'Greet butterfly',chute:'Tap red ball',shelf:s.flags.shelf?'Play again':'Tap acorn',race:'Race boats',geese:'Watch goose',squeak:'Squeak!',swing:'Look closer',flap:'Open the door',toy:s.toy?'Drop rope':'Take rope',scratch:'Scratch',post:'Scrapbook',tiny:'Say hello',nest:'Look inside',chimes:'Ring',bell:'Ring',trust:'Say hello',cart:'Nudge',boat:'Free boat',porch:'Ring',pet:'Pet Bewkie'}
-   let action=g.rest?'Wake up':near?short[near.id]||(near.id===goal?.id?near.text.split(' ')[0]:near.text):'Hop'
+   let action=g.rest?'Wake up':near?.id==='juke'&&g.retryJukebox?'Open jukebox site':near?short[near.id]||(near.id===goal?.id?near.text.split(' ')[0]:near.text):'Hop'
    if(near?.id.startsWith('flower')){
     const i=+near.id.at(-1)
     action=g.lights===3&&near.practice?'Play again':'Turn '+['pink','yellow','daisy'][i]+'  '+g.wheelTurns[i]+'/'+(i+2)
@@ -200,9 +211,9 @@ export function ui(c,g,view,input,audio){
    if(near||g.rest||!s.flags.squeak)button(['ok',near&&near.pet>=0?'@'+near.pet:'paw',(touch?'':key+'   ')+action],mid,H-47,Math.min(366,W-(port?273:484)),large?64:54,true)
    if(near&&!pref.motion)dot(W-rad-36,bottom-8,rad+19+wave*6,'#fffad033','#fffbd685',3)
    badge('ok','paw',W-rad-36,bottom-8,rad+10,touch?'':key,gold)
-   badge('special','@'+p.i,port?W-rad-34:W-3*rad-65,port?bottom-2*rad-36:bottom-4,rad,touch?'':skill)
+   if(!g.huntHome)badge('special','@'+p.i,port?W-rad-34:W-3*rad-65,port?bottom-2*rad-36:bottom-4,rad,touch?'':skill)
    if(!port||touch)badge('camera','🎥',W-rad-32,port?bottom-4*rad-57:bottom-2*rad-39,rad-6,pad?'B':touch?'':'Q')
-   if(!touch&&!port)pill(pad?'Left stick   Walk    R   Look':'W A S D   Walk     Drag   Look',175,H-45,292,38,'#102f3bcd')
+   if(!touch&&!port&&(!near||W>1040))pill(pad?'Left stick   Walk    R   Look':'W A S D   Walk     Drag   Look',175,H-45,292,38,'#102f3bcd')
    if(pref.captions&&audio.caption?.until>t)pill(audio.caption.text,mid,H-138,207,38)
  }else if(mode==='film'){
    let {id,t:q}=g.show,txt=subtitle(id,q)
@@ -212,6 +223,22 @@ export function ui(c,g,view,input,audio){
    button(['skip','⏭',pad?'A   Skip':'Skip'],W-101,54,154,54)
  }else{
    c.fillStyle='#0626378e';c.fillRect(0,0,W,H)
+   if(['huntWon','huntLobby','huntScores'].includes(mode)){
+    const scores=mode==='huntScores',won=mode==='huntWon',last=g.huntResult
+    const n=scores?g.scorePage:won?last.level:g.huntLevel
+    const records=g.arcade.hunt,row=records[n-1],total=records.reduce((sum,r)=>sum+r.wins,0)
+    const width=Math.min(520,W-34),height=239+list.length*72,y=(H-height)/2
+    box(mid,H/2,width,height,36,paper,ink,4)
+    label((scores?'My scores':won?'Treasure found!':'Treasure Hunt')+'  ·  Level '+n,mid,y+43,34,ink,900,'',0,width-28)
+    for(const [i,o] of shinies.entries())sticker(o.icon,mid+(i-1)*62,y+97,43)
+    const detail=won?last.points+' points   ·   '+last.seconds.toFixed(1)+' s':scores?row.wins+' wins   ·   '+total+' total':s.flags.hunt?'Keep looking for the treasures':'Find all three and return to the stump'
+    label(detail,mid,y+150,25,teal,900,'',0,width-34)
+    const best=row?'Best '+row.best+'   ·   Fastest '+(row.ms/1000).toFixed(1)+' s':'Finish faster for bonus points'
+    label(g.arcade.temporary?'Temporary scores':best,mid,y+188,22,ink,900,'',0,width-32)
+    g.cols=1
+    list.forEach((o,i)=>button(o,mid,y+249+i*72,width-58,54,g.focus===i))
+    return
+   }
    if(mode==='map'){
     let sc=Math.min((W-105)/56,(H-197)/47),cx=mid-13*sc,cy=H*.512-15*sc
     let xx=x=>cx+x*sc,zz=z=>cy+z*sc
@@ -243,6 +270,11 @@ export function ui(c,g,view,input,audio){
      hit(a,u,v,rr*2.17,rr*2.17)
     })
     if(goal){let x=xx(goal.x),z=zz(goal.z);dot(x,z-25+wave*4,13,gold,ink,2);icon('paw',x,z-25+wave*4,17,ink)}
+    const hunt=huntTarget(s)
+    if(hunt){
+     const x=xx(hunt.x),z=zz(hunt.z)
+     dot(x,z,17,teal,gold,3);sticker(hunt.icon,x,z,23)
+    }
     let u=xx(p.x),v=zz(p.z);dot(u,v,10+wave,ink,white,3);dot(u,v,5,'#ef6946')
     button(list.at(-1),mid-137,H-41,165,48,g.focus===13)
     button(list[12],mid,H-104,Math.min(W-30,316),49,g.focus===12)
@@ -286,8 +318,8 @@ export function ui(c,g,view,input,audio){
     button(o,x,y,w,h,i===g.focus)
    })
  }
- if(pref.captions&&audio.spoken&&audio.until>performance.now()&&g.inPlay&&!g.ride&&audio.spoken!==g.taskText()&&audio.spoken!==goal?.text){
+ if(pref.captions&&audio.spoken&&audio.until>performance.now()&&g.inPlay&&!g.ride&&(audio.spoken!==g.msg||t>=g.until)&&audio.spoken!==g.target()?.text&&audio.spoken!==g.taskText()&&audio.spoken!==goal?.text){
   pill(audio.spoken,mid,H-193,Math.min(W-32,Math.max(222,audio.spoken.length*13+46)),44,teal)
  }
- if(g.db.temporary)pill('Temporary play • Save a copy',mid,107,322,35,'#8a3425')
+ if(g.db.temporary&&!(g.inPlay&&s.flags.hunt))pill('Temporary play • Save a copy',mid,107,322,35,'#8a3425')
 }

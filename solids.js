@@ -1,3 +1,4 @@
+import {by} from './trail.js'
 // Dimensions are in scene metres. X and Z locate the centre of each contact surface.
 // The trough runs from the fountain rim to the pile of leaves.
 export const rill={x:24.31,z:10.01,width:.696,length:2.93,yaw:.422}
@@ -43,7 +44,7 @@ export function stepSwing(g){
  const a=tireAngle(g)
  arc.set(g.s,swing.z-(swing.arm+swing.inner)*Math.sin(a))
 }
-export const grillSpot={x:bakerSpot.x+.19*bakerSpot.scale,z:bakerSpot.z-.841*bakerSpot.scale,r:.45*bakerSpot.scale}
+export const grillSpot={x:bakerSpot.x+.19*bakerSpot.scale,z:bakerSpot.z-.841*bakerSpot.scale,width:1.36,depth:.78,wing:.48}
 export const tunnels=[[2.1,12.9],[2.1,14.25],[6.45,20.12],[19.24,23.89]]
 export const pots=[[8.45,25.81,.025],[14.57,25.81,.025],[9.5,22.5],[-6.62,-3.06],[-3.09,.47,.12]]
 // Location and orientation of each low front porch, shared by posts and footing.
@@ -101,7 +102,9 @@ export function fixtures(walls,trees,high){
  box(12.5,25.56,2.4,.9,.72,'cushion')
  pole(vacuum.x,vacuum.z,vacuum.r,vacuum.base+vacuum.deck,'robot')
  pole(bakerSpot.x,bakerSpot.z,.291,2.3,'',0,'baker')
- pole(grillSpot.x,grillSpot.z,grillSpot.r,.93,'',0,'grill')
+ const {x:gx,z:gz,width,depth,wing}=grillSpot,k=bakerSpot.scale
+ box(gx,gz,width*k,depth*k,1.15*k+bakerSpot.y,'',0,'grill')
+ for(const side of [-1,1])box(gx+side*(width+wing)*k/2,gz,wing*k,.69*k,bakerSpot.y+.95*k,'',bakerSpot.y+.82*k,'grill')
  pole(.8,25.7,.398,.602,'tiny')
  for(let [x,z,id] of [[-3,32.2,'round'],[3.6,29.7,'star']])pole(x,z,.402,.44,id)
  box(16.05,30.86,2.10,.54,.88,'chute')
@@ -110,9 +113,7 @@ export function fixtures(walls,trees,high){
  for(const [x,z,top] of chimes)box(x,z,.74,.22,top,'',top-.477,'chimes')
  box(35.32,26.01,3.85,.15,2.45,'',1.73,'line')
  box(14.418,30.86,.94,.715,.334,'chute')
- pole(14.04,31.56,.043,2.05,'stripe')
- box(20.42,32.36,1.37,.75,1.08)
- pole(21,26,.47,.55,'trade')
+ pole(by.trade.x,by.trade.z,.47,.55,'trade')
  for(let n of [0,1]){
   const z=wagon.z+wagon.travel*n
   box(wagon.x,z,wagon.width,wagon.length,.83,'cart',0,'cart',{state:n})

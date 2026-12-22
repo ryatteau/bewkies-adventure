@@ -92,3 +92,42 @@ export function musicCabinet(scene){
    lights.color.setRGB(1,1-beat*.39,1-beat*.53)
  }
 }
+
+export function connectJukebox(g){
+ const url='https://astromaticjukebox.com/'
+ function openSite(){
+   // A null handle means the browser blocked the delayed tab. Keep a
+   // direct link for touch and mouse and let the next paw press retry.
+   const tab=window.open('about:blank','_blank')
+   if(tab){
+     tab.opener=null
+     tab.location.replace(url)
+     clearLink()
+     return
+   }
+   if(g.retryJukebox)return
+   g.retryJukebox=openSite
+   const link=document.createElement('a')
+   link.href=url
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   link.textContent='Open Astromatic Jukebox ↗'
+   link.style.cssText='position:fixed;left:50%;top:25%;transform:translateX(-50%);padding:12px 18px;border:3px solid #123644;border-radius:24px;background:#ffc857;color:#123644;font:20px Lilita;white-space:nowrap;z-index:5'
+   link.onclick=clearLink
+   document.body.append(link)
+   function check(){
+     if(!link.isConnected)return
+     if(!g.inPlay||g.target()?.id!=='juke')clearLink()
+     else requestAnimationFrame(check)
+   }
+   remove=()=>link.remove()
+   requestAnimationFrame(check)
+ }
+ let remove
+ function clearLink(){
+   remove?.()
+   remove=null
+   g.retryJukebox=null
+ }
+ g.onTuneFinished=openSite
+}

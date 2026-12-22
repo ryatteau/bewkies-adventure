@@ -1,5 +1,6 @@
 import {storyteller} from './narrator.js'
 import {lines} from './lines.js'
+import {petSounds} from './petSounds.js'
 import {band} from './sound.js'
 import {places,range,by} from './trail.js'
 export class Music{
@@ -8,6 +9,7 @@ export class Music{
   if(!window.AudioContext)return
   if(!this.ctx){
    this.ctx=new AudioContext();this.song=band(this.ctx);this.song.mix.gain.value=.48
+   this.animals=petSounds(this.ctx,this.song.mix)
 
   }
   if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{})
@@ -42,7 +44,7 @@ export class Music{
    return
   }
   if(k==='chirp'){this.tone(1820,.105,0,.062,'sine',2700);return this.tone(2350,.12,0,.042,'sine',1510,.13)}
-  if(k==='mew'){this.tone(530,.23,0,.062,'triangle',789);return this.tone(789,.31,0,.039,'triangle',440,.12)}
+  if(this.animals(k))return
   if(k==='thunder')return this.tone(78,.86,0,.031,'sine',46)
   this.song.play(k)
  }

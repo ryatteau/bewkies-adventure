@@ -1,6 +1,8 @@
 // The Missing Puppy. All measurements are metres in the world and withers units
 // in the rigs. Keep changes to the Adventure 1 performers local to these instances.
 import * as T from './vendor/three.module.min.js'
+import {blossom} from './wildflowers.js'
+import {Batch} from './scenery.js'
 import {runners, rig, jumpPose, bend} from './motion.js'
 import {contacts, shadow} from './pets.js'
 import {clamp, ease, mix, bump, pulse, jumpHeight} from './roster.js'
@@ -253,14 +255,10 @@ function wardrobe(index,chest,head,neck) {
   for(let i=-1.5;i<2;i++)pickArt.bead(.021*i,-.045-.009*Math.abs(i),.012,.009,.011,.006,0x123f46)
   const pick=pickArt.attach(band,-.094,-.022,r+.025)
   pick.rotation.y=-.32
-  const flowerArt = new Sculpt()
-  for (let i=0;i<6;i++) {
-    const theta = tau*i/6
-    flowerArt.bead(.043*Math.sin(theta),.043*Math.cos(theta),-.002,
-      .030,.033,.021,i%2?0xff86ae:0xff4982)
-  }
-  flowerArt.bead(0,0,.019,.031,.031,.017,0xffdf58)
-  const flower = flowerArt.attach(head)
+  const flowerArt=new Batch()
+  blossom(flowerArt,new T.Vector3(),new T.Vector3(0,0,1),.081,0xff6794,1,2)
+  const flower=flowerArt.mesh()
+  head.add(flower)
   flower.rotation.y = -.33
   return (equip,t,m,fold,nod) => {
     scarf.visible = !!equip.scarf
