@@ -6,6 +6,6 @@ export const channels=[
   captions:[[0,'♪ Rocky Top'],[3,''],[6,'The Rock'],[8.5,'Pride of the Southland'],[11,''],[12.5,'The wave!'],[16,''],[19,'A deep pass…'],[22,''],[23,'The crowd cheers!'],[26.5,'']]},
  {id:'balloons',title:'Up, Up & Away',icon:'🎈',file:'balloons.mp4',available:true,
   captions:[[0,'♪ A little whistle'],[5,'Whoosh! Through the clouds'],[15,'A butterfly on your nose…'],[20.4,'Achoo!']]},
- {id:'tree',title:'The Christmas Pickle',icon:'🎄',file:'pickle.mp4',available:true,
-  captions:[[0,'♪ Sleigh bells'],[7,'Where is the pickle?'],[9,'Rustle, rustle…'],[18,'Look in the red bauble!'],[22,'Ding! The lights come on'],[25,'Merry Christmas!']]}
+ {id:'chase',title:'Bewkie & the Butterfly',icon:'🦋',file:'chase.mp4',available:true,
+  captions:[[0,'♪ A sunny morning'],[1.45,'A flutter of blue!'],[3.5,'Pitter-patter, pitter-patter…'],[5.2,'Boing!'],[6.6,''],[10.1,'One more leap!'],[12,''],[15,'Stay very still…'],[19,'♪ A little chime']]}
 ]

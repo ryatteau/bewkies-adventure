@@ -3,7 +3,11 @@
 import * as T from './vendor/three.module.min.js'
 import {Batch} from './scenery.js'
 
+const treeX=-3.93,treeZ=-3.54
+export const nearPickleTree=(x,z)=>Math.hypot(x-treeX,z-treeZ)<2.04
+
 export function cabinWalk(x,z){
+ if(Math.hypot(x-treeX,z-treeZ)<1.24)return false
  return Math.abs(x)<=4.45 && z>=-2.54 && z<=(Math.abs(x)>3.48?1.75:.31)
 }
 
@@ -12,6 +16,69 @@ const V=T.Vector3
 function smooth(x){
  x=Math.max(0,Math.min(1,x))
  return x*x*(3-2*x)
+}
+
+function christmasTree(room,b,lights){
+ const x=treeX,z=treeZ
+ b.pole(0xa42128,x,.035,z,1.83,.052)
+ b.pole(brass,x,.063,z,1.74,.018)
+ b.pole(0xc33931,x,.08,z,1.66,.02)
+ b.pole(oak,x,.42,z,.26,.74)
+ // Overlapping whorls with scalloped boughs, draped lights and glass baubles.
+ for(let tier=0;tier<5;tier++){
+  const y=.57+tier*.55,r=.92-.138*tier,n=12-tier
+  const green=[0x105143,0x14604a,0x166e50,0x207d59,0x308960][tier]
+  b.shape('cone',green,x,y+.56,z,2*r,1.18,2*r)
+  for(let j=0;j<n;j++){
+   const a=j*Math.PI*2/n+tier*.74
+   const at=(radius,h)=>[x+radius*Math.sin(a),y+h,z+radius*Math.cos(a)]
+   b.shape('leaf',green,...at(.61*r,.17),r*.69,.36,r*.94,.52,a)
+   if(j%2===0){
+    b.orb([0xec3025,0xffb52c,0x70d9e3,0xe53147][(j/2+tier)%4],...at(.96*r,.074),.186)
+    b.pole(brass,...at(.96*r,.177),.059,.044)
+    lights.orb(0xffefae,...at(.96*r,.11).map((v,k)=>k===2?v+.075:v),.035)
+   }
+  }
+  const count=32-tier*4
+  let prev
+  for(let j=0;j<=count;j++){
+   const a=j*2*Math.PI/count,h=.298+.082*Math.cos(4*a+tier)
+   const radius=r*(1-h/1.15)+.088
+   const point=[x+radius*Math.sin(a),y+h,z+radius*Math.cos(a)]
+   if(prev)b.bar(brass,prev,point,.025)
+   if(j%2===0&&j<count)lights.orb(j%4?0xffca48:0xfff4cb,...point,.092)
+   prev=point
+  }
+ }
+ const star=new T.Shape()
+ for(let i=0;i<10;i++){
+  const r=i%2?.148:.327,a=i*Math.PI/5
+  star[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)
+ }
+ star.closePath()
+ const topper=new T.Mesh(new T.ExtrudeGeometry(star,{depth:.078,bevelThickness:.026,bevelSize:.025,bevelSegments:2}),new T.MeshBasicMaterial({color:0xffce41}))
+ topper.position.set(x,4.04,z)
+ topper.rotation.set(-.34,-.1,0)
+ room.add(topper)
+ lights.orb(0xfff5ad,x,4.07,z+.105,.19)
+ // A curved green pickle ornament hangs on the front of the middle tier.
+ const px=x+.04,pz=z+.69
+ b.bar(brass,[px,2.27,pz-.21],[px,2.04,pz],.026)
+ b.pole(brass,px,2.03,pz,.09,.08)
+ for(let i=0;i<9;i++){
+  const u=i/8,dx=.15*u*u
+  b.orb(0x99cc29,px+dx,1.96-.39*u,pz,.158,.17,.16)
+  if(i%2===0)b.orb(0xd0ed58,px+dx+.033*Math.sin(i),1.96-.39*u,pz+.077,.039)
+ }
+ for(const [dx,dz,w,h,c] of [[-.44,.65,.46,.38,0xb82530],[.36,.61,.55,.47,0x208991],[.03,.89,.32,.27,0xee4b39]]){
+  b.box(c,x+dx,.09+h/2,z+dz,w,h,w)
+  b.box(brass,x+dx,.09+h/2,z+dz,w+.01,h+.01,.073)
+  b.box(brass,x+dx,.09+h/2,z+dz,.073,h+.014,w+.01)
+  for(const s of [-1,1])b.shape('ring',brass,x+dx+s*.07,h+.14,z+dz,.166,.092,.22,0,0,s*.52)
+ }
+ const glow=new T.PointLight(0xffbc53,3,3.8,1.5)
+ glow.position.set(x,2.3,z+1.04)
+ room.add(glow)
 }
 
 // Small tileable fabrics and floorboards. No external texture requests.
@@ -230,16 +297,16 @@ export function cabinRoom(scene){
  const button=add(new T.Mesh(new T.SphereGeometry(.107,16,8),new T.MeshBasicMaterial({color:0xffefe3})), -.2,.785,1.13)
  button.scale.y=.245
 
- // Twin light pools, with books and house plants bookending the television.
- for(const s of [-1,1]){
-  const x=s*3.956
+ // The left corner holds the Christmas tree.
+ {
+  const x=3.956
   b.pole(0x573120,x,.061,-3.83,.65,.122)
   b.pole(brass,x,1.31,-3.83,.075,2.62)
   b.orb(brass,x,2.43,-3.83,.245)
   const shade=add(new T.Mesh(new T.CylinderGeometry(.344,.594,.84,20),new T.MeshBasicMaterial({color:0xffdda1})),x,2.886,-3.83)
   for(const y of [-1,1])b.shape('ring',honey,x,shade.position.y+.414*y,-3.83,y<0?1.23:.736,y<0?1.23:.736,.68,Math.PI/2)
   add(new T.PointLight(0xffb658,4.5,3.95,1.6),x,2.788,-3.635)
-  const pot=x+s*.443
+  const pot=x+.443
   b.pole(0xb45138,pot,.32,-3.23,.61,.64)
   b.pole(0xeb9962,pot,.60,-3.23,.702,.18)
   for(let i=0;i<11;i++){
@@ -250,6 +317,7 @@ export function cabinRoom(scene){
  }
  // Strings hanging in two scallops above the screen.
  const lights=new Batch()
+ christmasTree(room,b,lights)
  for(let i=-16;i<=16;i++){
   const bulb=u=>[u*.294,5.42-.55*Math.abs(Math.sin(u*Math.PI/16)),-4.34]
   const [x,y,z]=bulb(i)

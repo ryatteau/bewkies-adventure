@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {channels} from './cabinChannels.js'
-import {cabinWalk} from './cabinRoom.js'
+import {cabinWalk,nearPickleTree} from './cabinRoom.js'
 
 export const atDoor=g=>g.mode==='play'&&!g.busy&&!g.home&&!g.nav&&Math.abs(g.p.x-6.6)<1.36&&g.p.z>4.46&&g.p.z<6.6
 
@@ -21,7 +21,21 @@ export function movieNight(g,hud,clear,action){
  let matte
  let index=0,state='off',prev='',video,texture,timeout,showUntil=0,awarded=false
  const click=()=>g.sound('remote',.043)
- const label=()=>p.x>3.45&&Math.abs(p.z)<1.4?'Go outside':Math.abs(p.x)<2.72&&p.z>=-1.75&&p.z<.75?'Sit & watch':''
+ const atTree=()=>c.phase==='walk'&&nearPickleTree(p.x,p.z)
+ const site='https://opickletree.com/'
+ const link=document.createElement('a')
+ link.href=site;link.target='_blank';link.rel='noopener noreferrer'
+ link.textContent='Open Christmas Pickle ↗'
+ link.style.cssText='position:absolute;top:23%;left:50%;transform:translateX(-50%);background:#ffc553;color:#39281d;padding:.6em 1em;border-radius:2em;white-space:nowrap;pointer-events:auto;z-index:5'
+ link.hidden=true
+ link.onclick=()=>{link.hidden=true}
+ hud.append(link)
+ function visitTree(){
+   const tab=window.open('about:blank','_blank')
+   link.hidden=!!tab
+   if(tab){tab.opener=null;tab.location.replace(site)}
+ }
+ const label=()=>atTree()?'Christmas Pickle ↗':p.x>3.45&&Math.abs(p.z)<1.4?'Go outside':Math.abs(p.x)<2.72&&p.z>=-1.75&&p.z<.75?'Sit & watch':''
  function stop(){
    clearTimeout(timeout)
    if(video){
@@ -33,7 +47,7 @@ export function movieNight(g,hud,clear,action){
    c.lean=0
  }
  function leave(){
-   stop();matte?.removeFromParent();matte?.material.dispose();card.dispose();remote.remove();clear()
+   stop();matte?.removeFromParent();matte?.material.dispose();card.dispose();remote.remove();link.remove();clear()
    g.cabin=null;g.p=outside;g.p.gait=0;g.changed()
  }
  function phase(name){
@@ -90,7 +104,8 @@ export function movieNight(g,hud,clear,action){
  }
  function input(a){
    if(c.phase==='walk'){
-     if(a==='ok'&&label()==='Go outside')leave()
+     if(a==='ok'&&atTree())visitTree()
+     else if(a==='ok'&&label()==='Go outside')leave()
      else if(a==='ok'&&label()){
        phase(Math.hypot(p.x+.65,p.z+.2)>.64?'approach':'sit')
        p.gait=0
@@ -110,7 +125,7 @@ export function movieNight(g,hud,clear,action){
      else if(state==='paused')video.readyState>=2?play():tune(index)
      else if(state==='soon')choices()
      else tune(index)
-   }else if(a.startsWith('tile'))tune(+a.at(-1))
+   }else if(a.startsWith('tile'))tune(Number(a.slice(4)))
  }
  function tick(dt,x,z){
    g.t+=dt;c.t+=dt
@@ -160,17 +175,18 @@ export function movieNight(g,hud,clear,action){
        const pitch=880/channels.length,x=40+(i+.5)*pitch,active=index===i
        ctx.fillStyle=active?'#ffca53':'#fffae6'
        ctx.beginPath();ctx.roundRect(x-pitch/2+10,137,pitch-20,250,39);ctx.fill()
-       text(icon,x,311,120,'#184861','"Segoe UI Emoji", sans-serif')
+       text(icon,x,306,110,'#184861','"Segoe UI Emoji", sans-serif')
        text(i+1,x,366,46,'#103942')
      })
      text(channels[index].title,480,477,56)
    }else{
      text(state==='ended'?'⭐':channels[index].icon,480,207,126,'#fff','"Segoe UI Emoji", sans-serif')
-     text(({soon:'Bewkie’s movie is coming soon',error:'Oops! Try again',ended:awarded?'You earned a TV patch!':'The end',paused:'Press Play'})[state]||channels[index].title,480,342,59)
+     text(({soon:'New movie coming soon!',error:'Oops! Try again',ended:awarded?'You earned a TV patch!':'The end',paused:'Press Play'})[state]||channels[index].title,480,342,59)
    }
    card.needsUpdate=true
  }
  function ui(pad){
+   if(!atTree())link.hidden=true
    remote.hidden=c.phase!=='watch'
    if(remote.hidden){prev='';return}
    number.textContent=g.t<showUntil?'CH '+(index+1):''
