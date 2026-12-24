@@ -49,7 +49,7 @@ function read(g){
 }
 function turn(g,index){
  Object.assign(g.reader,{index,choice:null,revision:g.reader.revision+1})
- g.focus=0;g.age=0;g.fx('next');read(g)
+ g.focus=0;g.age=0;g.voice(null);g.fx('page');read(g)
 }
 export function bookCommand(g,a){
  const r=g.reader,order=r.order,k=order.indexOf(r.index),l=g.bookActions||[]

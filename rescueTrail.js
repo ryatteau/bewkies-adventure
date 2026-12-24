@@ -366,6 +366,7 @@ export class Rescue{
      this.yaw=Math.PI;this.pitch=0;this.note('Rested and ready!');this.save();return
    }
    if(this.home){this.sound('happy');this.note('That’s the spot!');return}
+   if(a.id==='zip'||a.id==='mend')this.sound(a.id==='zip'?'taskZip':'taskMend')
    const stage=this.stage
    this.s.index++
    if(this.stage!==stage||!this.step){

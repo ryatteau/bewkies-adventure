@@ -1,3 +1,4 @@
+import {levels,labels,cycle} from './soundscape.js'
 import {clue,hollow} from './ramble.js'
 import {arcade} from './doghouse.js'
 import {nearRocks,stackName} from './rockStack.js'
@@ -73,11 +74,12 @@ const pictures={
 }
 function pick(i){g.change(i);dirty=true}
 function shelf(){panel('books')}
-function read(list,n=0){book=list;page=n;panel('read')}
+function read(list,n=0){book=list;page=n;panel('read');sound.play('page')}
 // Keep the menu cursor independent of browser focus and pointer hover.
 let cursor=0
 function select(i,focus=true){
  if(!buttons.length)return
+ if(focus&&cursor!==(i+buttons.length)%buttons.length)sound.play('next')
  cursor=(i+buttons.length)%buttons.length
  buttons.forEach((button,j)=>button.classList.toggle('selected',j===cursor))
  const target=buttons[cursor]
@@ -134,7 +136,7 @@ function showMenu(){
   if(icon){el.dataset.pic=icon;el.setAttribute('aria-label',label)}
   const index=buttons.length
   el.onfocus=()=>select(index,false)
-  el.onclick=()=>{select(index,false);sound.wake();dirty=true;fn()}
+  el.onclick=()=>{select(index,false);sound.wake();sound.play('confirm');dirty=true;fn()}
   if(primary)el.className='primary'
   buttons.push(el)
   return el
@@ -287,6 +289,7 @@ function showMenu(){
   for(const [id,label] of Object.entries({quiet:'Quiet',low:'Low detail',less:'Less motion',large:'Big buttons',guide:'Gold paws'})){
    btn(label+' · '+(s[id]?'On':'Off'),()=>{s[id]=!s[id];g.save()})
   }
+  for(const k in levels)btn(labels[k]+' · '+levels[k]*100+'%',()=>{cycle(k);g.changed()})
   back(g.mode==='title'?()=>panel('title'):pause)
   break
  case 'hint':
@@ -394,7 +397,7 @@ function action(a,source){
   panel('porcupine')
   if(!g.s.quiet){
    if(!greeting.src)greeting.src='./assets/porcupine-greeting.mp3'
-   greeting.currentTime=0
+   greeting.volume=levels.voice;greeting.currentTime=0
    greeting.play().catch(()=>{}) // The full line remains visible if audio is unavailable.
   }
  }else if(a==='pause')panel('pause')
@@ -644,7 +647,12 @@ try{
    }
    if(active)update(dt)
    if(active&&g.panel==='porcupine')g.watchTime+=dt
-   sound.tick(active);ui()
+   if(g.s.quiet&&!greeting.paused)greeting.pause()
+   if(sound.mix){
+     const c=gameView.camera,e=c.matrixWorld.elements
+     sound.mix.listener={x:c.position.x,z:c.position.z,yaw:Math.atan2(-e[8],-e[10])}
+   }
+   sound.tick(active,!greeting.paused);ui()
    if(g.panel!=='title'&&(!g.panel||was!==g.panel||g.panel==='porcupine'&&active))gameView.draw(g)
    was=g.panel;raf=requestAnimationFrame(frame)
   }catch(e){fail(e)}

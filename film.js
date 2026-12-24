@@ -126,9 +126,9 @@ export function cinema({g,actor,b,t,ft:q,id,nut,red,hand,otis,anim}){
    return [[18.95,1.53,28.86],[20.03,1.10,31.11],58]
  }
  if(id==='mirror'){
-   actor.forEach((a,i)=>put(a,9.1+i*.72,24,1.67))
-   put(who,13.09,23.13,1.57);who.tilt=.38*Math.sin(q*3);who.frontL=.2*pulse(q,1.51,.34)
-   return [[13.69,1.12,22.19],[13.68,.47,23.13],portrait?118:73]
+   // Memory playback only. The live action stays under player control.
+   put(who,13.03,23,Math.PI/2)
+   return [[10.8,1.93,23.68],[14.65,1.05,23],portrait?63:41]
  }
  if(id==='robot'){
    const rider=g.s.pet===1?k:c,watcher=rider===k?c:k

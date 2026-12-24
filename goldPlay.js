@@ -1,3 +1,5 @@
+import {flightCalls} from './flightCalls.js'
+import {levels} from './soundscape.js'
 import {Flight,clamp,flightCourse} from './goldRun.js'
 import {goldView} from './goldView.js'
 import {pipLines} from './pip.js'
@@ -52,37 +54,42 @@ export function launchFlight(models,i,pref,back,exit){
    ['wins','points','rings','streak','ms','bumps'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0))?prize.records:[]
  f=new Flight(records.length+1)
  let recordLevel=records.length,newBest=false
- function note(hz,len=.2,level=.055){
-  if(pref.quiet||!ctx||paused)return
+ function note(hz,len=.2,level=.055,bus=levels.effects){
+  if(pref.quiet||!ctx||paused||!bus)return
   const osc=ctx.createOscillator(),gain=ctx.createGain()
   osc.type='triangle';osc.frequency.value=hz
-  gain.gain.setValueAtTime(level,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+len)
+  gain.gain.setValueAtTime(Math.max(.0001,level*bus),ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+len)
   osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+len)
  }
  function wake(){
   if(pref.quiet)return
   if(!ctx){
-   ctx=new AudioContext()
+   if(!window.AudioContext)return
+   try{ctx=new AudioContext()}catch{return}
+   calls.warm(ctx)
    const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=b.getChannelData(0)
    for(let j=1;j<a.length;j++)a[j]=a[j-1]*.94+(Math.random()-.5)*.15
    const source=ctx.createBufferSource();source.buffer=b;source.loop=true;wind=ctx.createGain();wind.gain.value=0
    source.connect(wind).connect(ctx.destination);source.start()
   }
-  if(ctx.state==='suspended')ctx.resume()
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
  }
- const voice=new Audio()
+ const calls=flightCalls(pref),voice=new Audio()
+ let catchLine=false
  function say(text){
-  if(pref.quiet||pref.voice===false)return
+  if(pref.quiet||pref.voice===false||!levels.voice)return
+  voice.volume=levels.voice
   voice.src='./assets/pip-'+pipLines.indexOf(text)+'.mp3'
   voice.play().catch(()=>{})
  }
  function quit(){
-  done=true;voice.pause();abort.abort();ctx?.close();renderer.dispose();host.remove();exit()
+  done=true;calls.dispose();voice.pause();abort.abort();ctx?.close();renderer.dispose();host.remove();exit()
  }
  function go(next,level=f.course.number){
   mode=next;age=0;paused=false
-  if(next==='fly'){voice.pause();wake();f=new Flight(level);music=0;note(440)}
-  if(next==='end'){say(pipLines[1]);note(1046,.78)}
+  if(next==='fly'){calls.reset();voice.pause();wake();f=new Flight(level);music=0;note(440)}
+  if(next==='end'){if(!catchLine)say(pipLines[1]);note(1046,.78)}
+  else catchLine=false
   menu()
  }
  function focus(n){
@@ -132,7 +139,10 @@ export function launchFlight(models,i,pref,back,exit){
   else if(mode==='picture')add('Back',()=>go(f.won?'won':'intro'))
   focus(0)
  }
- function pause(){if(!paused&&mode!=='picture'&&mode!=='scores'){paused=true;voice.pause();ctx?.suspend();menu()}}
+ function pause(){
+  catchLine=false;calls.stop();voice.pause()
+  if(!paused&&mode!=='picture'&&mode!=='scores'){paused=true;ctx?.suspend();menu()}
+ }
  function resume(){if(tx||ty||keys.size||!neutral)return;paused=false;wake();menu()}
  function hint(){f.guide=7;note(784)}
  el('aside button').onclick=pause;el('aside button:last-child').onclick=hint
@@ -199,6 +209,7 @@ export function launchFlight(models,i,pref,back,exit){
   if(x||y)aim=null
   if(aim){x=aim.x-f.x;y=aim.y-f.y}
   if(done)return
+  if(pref.quiet||!levels.effects)calls.stop()
   if(!paused){
    age+=dt
    if(mode==='fly'){
@@ -206,11 +217,17 @@ export function launchFlight(models,i,pref,back,exit){
     f.update(dt,x,y)
     if(hits!==f.hits){note(784);note(1175,.4)}
     if(!w&&f.wobble)note(145)
-    if(f.t>=music){note([330,392,494,587,440,494,392,294][Math.floor(music/.5)%8],.54,.023);music+=.5}
-    if(f.won){picture();go('end')}
+    if(f.t>=music){note([330,392,494,587,440,494,392,294][Math.floor(music/.5)%8],.54,.023,levels.music);music+=.5}
+    const reaction=calls.step(f)
+    if(f.won){catchLine=reaction==='Caught';picture();go('end')}
    }
+   if(catchLine&&mode==='end'&&age>=1.32){catchLine=false;say(pipLines[1])}
    if(mode==='end'&&age>7)go('won')
-   if(wind)wind.gain.setTargetAtTime(mode==='fly'?f.boost?.32:.13:0,ctx.currentTime,.11)
+   if(wind){
+    // Keep the ring ping clear and make room for the quieter pout under boost wind.
+    const breeze=(f.boost?.32:.13)*(calls.playing?.32:1)
+    wind.gain.setTargetAtTime(mode==='fly'?breeze*levels.ambience:0,ctx.currentTime,calls.playing?.035:.11)
+   }
    const r=f.lead-f.d<6?f.pip:f.target,dx=r.x-f.x,dy=r.y-f.y
    const arrow=(Math.abs(dx)>.9?dx>0?' →':' ←':'')+(Math.abs(dy)>.85?dy>0?' ↑':' ↓':'')
    const text=mode==='fly'?(f.flash?'✦  Boost!':f.wobble?'Shake it off!':f.t<3?'Steer through the gold rings!':'Pikachu  ·  '+Math.max(0,Math.round(f.lead-f.d))+' m'+arrow):

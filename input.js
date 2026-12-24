@@ -1,3 +1,4 @@
+import {cycle,levels,labels} from './soundscape.js'
 import {stories,visitStory} from './stories.js'
 import {driveCommand,enter} from './coinQuest.js'
 import {crossingInput,Crossing} from './crossing.js'
@@ -37,7 +38,8 @@ export function options(g){
  return [['back','▶','Keep playing'],['title','🏠','Home · Stories'],['map','🗺️','Picture map'],['extras','🐾','Friends & help'],['library','📚','Books & movies'],['againStory','🔄','Start over']]
  case 'help':return [['guide','🐾','Show me'],['repeat','🔊','Repeat clue'],['trail','💡','Paw trail'],['walkonly','🚶','Just walk there'],['story','📚','Storybook'],['controls','🎮','Controls'],back]
  case 'far':return [['focus','📍','Go to '+petNames[g.pending]],['bring','🐾','Come here'],back]
- case 'settings':return [['quiet','🔈','Quiet'],['voice','💬','Story voice'],['captions','🔔','Captions'],['motion','🍃','Less motion'],['large','🔍','Big buttons'],['auto','🎥','Auto camera'],['trail','🐾','Always guide'],['thunder','🌦️','Thunder'],['low','🌱','Low detail'],['swap','🎮','Swap A / X'],['turn','↻','Turn speed'],['export','💾','Save a copy'],['import','📂','Load a copy'],back].map(([a,b,c])=>[a,b,c+(Object.hasOwn(p,a)?'  '+(a==='turn'?p.turn+'×':p[a]?'✓':'—'):'')])
+ case 'volume':return [...Object.keys(levels).map(k=>['level-'+k,'🔈',labels[k]+' · '+levels[k]*100+'%']),back]
+ case 'settings':return [['quiet','🔈','Quiet'],['voice','💬','Story voice'],['captions','🔔','Captions'],['motion','🍃','Less motion'],['large','🔍','Big buttons'],['auto','🎥','Auto camera'],['trail','🐾','Always guide'],['thunder','🌦️','Thunder'],['low','🌱','Low detail'],['swap','🎮','Swap A / X'],['turn','↻','Turn speed'],['export','💾','Save a copy'],['import','📂','Load a copy'],['volume','🔊','Sound levels'],back].map(([a,b,c])=>[a,b,c+(Object.hasOwn(p,a)?'  '+(a==='turn'?p.turn+'×':p[a]?'✓':'—'):'')])
  case 'replace':return [back,['replace','📂','Use this save']]
  case 'end':return [['roam','🐾','Keep exploring'],['replay','🎬','Watch again'],['crew','⭐','Meet the crew']]
  case 'shape':return [['round','🔵','Circle'],['star','⭐','Star'],back]
@@ -83,6 +85,9 @@ export function command(g,a){
   if(a==='pause'){g.pause();return}
   if(a==='help'){g.help();return}
   if(a==='story'){openBook(g);return}
+  if(g.pickleBeat!=null&&['back','skip','stop'].includes(a)){
+    g.pickleBeat=null;g.voice(null);g.until=0;return
+  }
   if(a==='back'||a==='camera'){g.auto=null;g.face();return}
   if(a==='switch'){g.page('switch');g.focus=s.pet;g.voice('switch');return}
   if(a==='special'){g.rest=null;let o=g.target();if(o&&(o.pet===p.i||o.id==='flap'))g.use(o);else skill(g);return}
@@ -99,6 +104,13 @@ export function command(g,a){
   g.focus=(g.focus+sign*step+n)%n;g.orbit=0;g.fx('next');return
  }
  if(a==='ok')a=list[g.focus]?.[0]
+ if(mode==='volume'){
+   if(a?.startsWith('level-')){cycle(a.slice(6));g.fx('confirm')}
+   else if(a==='back'||a==='pause')g.page('settings')
+   return
+ }
+ if(a==='volume'){g.page('volume');return}
+ if(a&&a!=='back'&&a!=='pause')g.fx('confirm')
  if(['huntWon','huntLobby','huntScores'].includes(mode)){
   if(a==='huntHouse'){g.page('doghouse');return}
   if(a==='beginHunt')g.startHunt(mode==='huntLobby')

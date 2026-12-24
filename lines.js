@@ -560,6 +560,17 @@ export const lines={
   "trigger": "Clue or optional action · juke",
   "replay": "On request or once on entry"
  },
+ "after_pickle": {
+  "id": "after_pickle",
+  "spoken": "You found the Christmas pickle!",
+  "caption": "You found the Christmas pickle!",
+  "chapter": 0,
+  "file": "assets/sound-b7d2/pickle-found.mp3",
+  "duration": 2.9,
+  "approved": false,
+  "trigger": "Local discovery announcement · pickle",
+  "replay": "On selection"
+ },
  "pickle": {
   "id": "pickle",
   "spoken": "Make it twinkle",

@@ -9,7 +9,7 @@ import {nearest,high,route,ground,paths,trees,walls} from './routes.js'
 import {clamp,mix} from './roster.js'
 const ink='#102f3b',teal='#0a6862',gold='#ffc453',paper='#fff6df',white='#fffdf5',tau=Math.PI*2
 import {clue,yards} from './ramble.js'
-const headers={doghouse:'Doghouse games',extras:'Friends & help',library:'Books & movies',againStory:'Restart The Great Escape?',memories:'Replay a scene',switch:'Choose a friend',pause:'A little break',help:'Need a paw?',settings:'Make it yours',book:'Our little adventures',shape:'Find the match',nap:'A perfect place to rest',rest:'What sounds good?',map:'Our neighborhood',trust:'Make a friend',end:'Home, sweet home',controls:'How to play',replace:'Replace your adventure?',far:'Go or call?'}
+const headers={volume:'Sound levels',doghouse:'Doghouse games',extras:'Friends & help',library:'Books & movies',againStory:'Restart The Great Escape?',memories:'Replay a scene',switch:'Choose a friend',pause:'A little break',help:'Need a paw?',settings:'Make it yours',book:'Our little adventures',shape:'Find the match',nap:'A perfect place to rest',rest:'What sounds good?',map:'Our neighborhood',trust:'Make a friend',end:'Home, sweet home',controls:'How to play',replace:'Replace your adventure?',far:'Go or call?'}
 export function ui(c,g,view,input,audio){
  let {box,dot,label,icon,line,logo,title}=brush(c),{device,s,pref,mode,t,lead:p}=g
  let W=g.W,H=g.H,mid=W/2,port=W/H<1.07,phone=innerHeight<560||innerWidth<600
@@ -120,6 +120,22 @@ export function ui(c,g,view,input,audio){
    if(pref.captions)pill('Hello, '+petNames[p.i]+'!',mid,port?135:H-59,Math.min(268,W-44))
  }else if(mode==='play'){
    const hunt=huntTarget(s),near=g.target(),guide=g.trailGoal,loud=g.hint>=2||g.trail>0||pref.trail
+   // Route floating prompts beside the glass, including story markers beyond the wall.
+   const pane=view.glass
+   let left=Infinity,right=-Infinity,topEdge=Infinity,base=-Infinity
+   if(pane?.visible){
+     const {x,y,z}=pane.position,{width,height}=pane.geometry.parameters
+     for(const side of [-1,1])for(const end of [-1,1]){
+       const point=project(x,y+side*height/2,z+end*width/2)
+       if(!point.front)continue
+       left=Math.min(left,point.x);right=Math.max(right,point.x)
+       topEdge=Math.min(topEdge,point.y);base=Math.max(base,point.y)
+     }
+   }
+   function clearPane(x,y,r){
+     if(x<left-r||x>right+r||y<topEdge-r||y>base+r)return x
+     return clamp(x<(left+right)/2?left-r:right+r,r,W-r)
+   }
    if(range(p,toyCar)<5&&near!==toyCar){
     const a=project(toyCar.x,.89,toyCar.z)
     if(a.front&&a.y>125&&a.y<H-152){dot(a.x,a.y,25,gold,ink,2);sticker('🚗',a.x,a.y,31)}
@@ -131,6 +147,7 @@ export function ui(c,g,view,input,audio){
     let u=clamp(dest.x,90,W-90),v=clamp(dest.y,131,H-182)
     let off=!dest.front||dest.x<24||dest.x>W-24
     if(off){let a=wrap(bearing(p,g.crumbs?.[0]||guide)-g.yaw);u=a>0?54:W-54;v=H*.419;icon(a>0?'prev':'next',u+(a>0?-31:31),v,24,paper)}
+    if(!off)u=clearPane(u,v,44)
     if((!near||near.id!==guide.id)&&range(p,guide)>2){
      c.save();c.shadowColor='#76451b88';c.shadowBlur=11
      dot(u,v,30+wave*2,ink);dot(u,v,26+wave*2,gold);sticker(guide.icon||'paw',u,v,32);c.restore()
@@ -140,12 +157,14 @@ export function ui(c,g,view,input,audio){
    for(let o of g.objects){
      if(g.huntHome&&!shinies.some(item=>item.id===o.id)||o.id===guide?.id||o===goal||o.id===near?.id||o.chapter>0&&o.chapter!==s.chapter||!available(s,o)||range(p,o)>4.85)continue
      let u=project(o.x,.81,o.z)
+     u.x=clearPane(u.x,u.y,26)
      if(u.front&&u.y>110&&u.y<H-142){dot(u.x,u.y,19,'#fff7dbeb',teal,2);sticker(o.icon,u.x,u.y,21)}
    }
    let spot=nearest(high,p)
    if(p.i===1&&(range(p,spot)<3||p.high!=null)){
      let q=high[(p.high??-1)+1]||spot;if(p.high==null)q=spot
      let u=project(q.x,q.y+.05,q.z)
+     u.x=clearPane(u.x,u.y,34)
      if(u.front){dot(u.x,u.y,23+wave*3,'#9affcfb0',paper,4);icon('paw',u.x,u.y,25,ink)}
    }
    badge('switch','@'+p.i,rad+24,top,rad,pad?'Y':touch?'':'Tab',gold)

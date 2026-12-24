@@ -1,3 +1,4 @@
+import {soundscape,enableAudio} from './soundscape.js'
 import {petSounds} from './petSounds.js'
 const notes={
  stone:[174,0],remote:[790],gate:[660,988,1320],crash:[96,57,0],paddle:[0,157],
@@ -6,20 +7,39 @@ const notes={
  climb:[260,390,520],toss:[392,659],push:[98,82],sit:[330,392],wag:[493,659],nuzzle:[392,494,587]
 }
 export function audio(g){
- let animals,ctx,out,noise,next=0,index=0
+ let animals,ctx,out,noise,mix
+ const unlock=enableAudio(wake,()=>g.s.quiet)
  function wake(){
   if(!window.AudioContext)return
   if(!ctx){
-   ctx=new AudioContext();out=ctx.createGain();out.connect(ctx.destination);animals=petSounds(ctx,out)
+   ctx=new AudioContext();out=ctx.createGain();mix=soundscape(ctx,g,true);out.connect(mix.buses.effects);animals=petSounds(ctx,out,mix)
    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
    const data=noise.getChannelData(0)
    let v=0
    for(let i=0;i<data.length;i++)data[i]=v=v*.89+(Math.random()-.5)*.29
   }
-  if(ctx.state==='suspended')ctx.resume()
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
  }
  function play(k,volume=.12){
   if(!ctx||g.s.quiet)return
+  if(k==='whine'&&(['whimper','family'].includes(g.act?.id)||[7,8].includes(g.film?.id)))return
+  if(k==='stone'){
+    if(g.rocks?.game.phase!=='spill')mix.play('tap',{gain:Math.min(.21,volume*1.55),gap:.17})
+    return
+  }
+  if(k==='page'||k==='next'||k==='confirm'||k==='remote'){
+    mix.play(({page:'page',next:'click',confirm:'tap',remote:'click'})[k],{gain:k==='next'?.055:.13,gap:.13,group:'ui'})
+    return
+  }
+  if(['rustle','splash','paddle','squeak'].includes(k)){
+    mix.play(({squeak:'ball'})[k]||k,{gain:k==='paddle'?.11:.19,group:'film',gap:k==='paddle'?.34:.09})
+    return
+  }
+  if(k==='taskZip'||k==='taskMend'){
+    mix.play(k==='taskZip'?'zip':'build',{gain:.27,priority:6})
+    return
+  }
+  if(g.act?.id==='zip'&&k==='paw'||g.act?.id==='mend'&&k==='paw')return
   if(animals(k,g.pet,volume/.12))return
   const tune=notes[k]||[0]
   tune.forEach((n,i)=>{
@@ -43,7 +63,7 @@ export function audio(g){
   if(!rush){
    const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
    src.buffer=noise;src.loop=true;filter.type='lowpass'
-   gain.gain.value=0;src.connect(filter).connect(gain).connect(out);src.start()
+   gain.gain.value=0;src.connect(filter).connect(gain).connect(mix.buses.ambience);src.start()
    rush={src,gain,filter}
   }
   const a=g.river,v=a.speed/16,t=ctx.currentTime
@@ -56,20 +76,16 @@ export function audio(g){
    src.type='triangle';src.frequency.value=bass[bar%8]
    gain.gain.value=bar%2?.061:.106
    gain.gain.exponentialRampToValueAtTime(.001,t+.24)
-   src.connect(gain).connect(out);src.start(t);src.stop(t+.24)
+   src.connect(gain).connect(mix.buses.music);src.start(t);src.stop(t+.24)
    if(bar%2===0)play('land',.07)
    beat=a.t+.29-.103*v;bar++
   }
  }
- function tick(active){
+ function tick(active,speaking=false){
+  unlock(ctx)
   if(!ctx)return
-  out.gain.setTargetAtTime(active&&!g.s.quiet?1:0,ctx.currentTime,.022)
+  mix.frame(active,speaking)
   riverAudio(active&&!g.panel&&!g.s.quiet&&g.river)
-  if(active&&!g.rocks&&!g.cabin&&!g.panel&&!g.river&&g.t>next){
-   const rain=!g.home&&g.stage===4
-   play(rain?'rain':g.film||g.home?['sit','wag','nuzzle','happy'][index++%4]:g.stage===3?'splash':'chirp',rain?.085:.027)
-   next=g.t+(rain?.38:g.film?2:5)
-  }
  }
  let riff
  function preload(){
@@ -82,9 +98,9 @@ export function audio(g){
    if(!live||!buffer||offset>=buffer.duration)return
    source=ctx.createBufferSource();source.buffer=buffer
    const level=ctx.createGain();level.gain.value=.52
-   source.connect(level).connect(out);source.start(0,offset)
+   source.connect(level).connect(mix.buses.music);source.start(0,offset)
   })
   return ()=>{live=false;source?.stop()}
  }
- return {wake,play,tick,preload,guitar}
+ return {wake,play,tick,preload,guitar,get mix(){return mix}}
 }

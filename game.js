@@ -78,7 +78,7 @@ export class Adventure{
  get practiceGoal(){
   return this.playingFlowers?nearest(flowers.filter((o,i)=>this.practice[i]<i+2),this.lead):null
  }
- page(mode){if(this.mode)this.voice(null);this.serial++;this.mode=mode;this.focus=0;this.buttons=[];this.age=0}
+ page(mode){this.pickleBeat=null;if(this.mode)this.voice(null);this.serial++;this.mode=mode;this.focus=0;this.buttons=[];this.age=0}
  say(text,d=2.5){this.msg=text;this.until=this.t+d}
  taskText(){
    const o=this.goal
@@ -223,6 +223,8 @@ export class Adventure{
  complete(o){
   let s=this.s,p=this.lead,{id,fx,after}=o,old=s.chapter
   const run=s.huntRun
+  // The unlock persists. The celebration belongs only to this interaction.
+  if(id==='pickle'&&this.pickleBeat!=null)return
   if(!record(s,id))return
   if(id==='hunt'){
    this.arcade.unlock('hunt')
@@ -238,13 +240,30 @@ export class Adventure{
   this.auto=null;this.zoom=0;this.idle=0;this.hint=0;this.lastProgress=1e5;this.trail=8
   let actor=o.pet<0?p:this.pack[o.pet]
   if(actor!==p){actor.job=point(o.x-.74,o.z-.12);actor.wait=0}
-  act(actor,id);if(!['squeak','flap','tiny','picnic','geese','shelf','chute','race','chimes','turn','porch','hens'].includes(id))this.fx(fx);p.speed=0
-  if(range(p,o)>.12&&!bodyHit(p,s,bearing(p,o)))p.yaw=bearing(p,o)
-  this.flash={x:o.x,z:o.z,pet:actor.i,time:this.t,icon:o.icon}
+  if(id!=='mirror'&&id!=='pickle')act(actor,id)
+  if(!['mirror','pickle','squeak','flap','tiny','picnic','geese','shelf','chute','race','chimes','turn','porch','hens'].includes(id))this.fx(fx)
+  if(id!=='mirror')p.speed=0
+  if(id!=='mirror'&&range(p,o)>.12&&!bodyHit(p,s,bearing(p,o)))p.yaw=bearing(p,o)
+  this.flash=id==='pickle'||id==='mirror'?null:{x:o.x,z:o.z,pet:actor.i,time:this.t,icon:o.icon}
   if(id==='panel')this.rainTime=0
   if(old!==s.chapter)this.log.push({from:old,to:s.chapter,time:this.t})
   if(id==='finish')this.returnPet=s.pet
   this.save()
+  if(id==='mirror'||id==='pickle'){
+    this.voice(null)
+    this.face(id==='mirror'?{x:14.65,z:23}:o)
+    this.lookWait=2.4
+    if(id==='mirror'){
+      this.lastSeen=id
+      this.until=0
+    }else{
+      this.pickleBeat=0
+      this.until=0
+      if(!this.pref.captions)this.say('You found the Christmas pickle!',1.8)
+      this.fx('pickleFound')
+    }
+    return
+  }
   if(lengths[id]){
     this.lastSeen=id
    this.sceneStart(id,old!==s.chapter);return
@@ -333,6 +352,10 @@ export class Adventure{
   if(['title','crew'].includes(this.mode)){this.t+=dt;this.orbit+=lx*dt*2;return}
   if(!this.inPlay&&this.mode!=='film')return
   this.t+=dt
+  if(this.pickleBeat!=null){
+    if(!this.pickleClock)this.pickleBeat+=dt
+    if(this.pickleBeat>=11||range(this.lead,by.pickle)>4.2)this.pickleBeat=null
+  }
   if(this.inPlay&&this.s.flags.hunt){
    this.s.huntRun??={round:1,seconds:0}
    this.s.huntRun.seconds+=dt
@@ -348,7 +371,7 @@ export class Adventure{
   }else this.show.replay.swingTime+=dt
   if(this.mode==='film'){
    let sh=this.show,id=sh.id,old=sh.t,t=sh.t+=dt
-   for(let [n,k] of ({finish:[[4.55,'snore'],[6.7,'snort'],[10.44,'tap']],turn:[[1.28,'gate'],[2.24,'special'],[4.42,'win']],porch:[[1.31,'bell'],[2.6,'gate']],hens:[[1.68,'paw'],[3.2,'paw']],swing:[[.54,'tap'],[1.13,'paw'],[2.84,'rustle']],flap:[[1.03,'gate'],[2.34,'paw'],[2.86,'paw']],tiny:[[.39,'bark'],[.78,'paw'],[1.45,'squeak'],[1.88,'paw']],squeak:[[.53,'squeak'],[.95,'chirp'],[1.3,'paw']],chute:[[1.94,'tap'],[4.47,'paw'],[4.81,'win']],shelf:[[2.12,'tap'],[4.19,'paw'],[4.65,'chirp']],race:[[1.55,'whistle'],[5.97,'win']],chimes:[[.58,'bell'],[1.2,'bell'],[2.05,'special']],mirror:[[1.1,'mew']],bell:[[4.3,'pant']],pet:[[1.34,'huff']]}[id]||[]))if(old<n&&t>=n)this.fx(k)
+   for(let [n,k] of ({finish:[[4.55,'snore'],[6.7,'snort'],[10.44,'tap']],turn:[[1.28,'gate'],[2.24,'special'],[4.42,'win']],porch:[[1.31,'bell'],[2.6,'gate']],hens:[[1.68,'paw'],[3.2,'paw']],swing:[[.54,'tap'],[1.13,'paw'],[2.84,'rustle']],flap:[[1.03,'gate'],[2.34,'paw'],[2.86,'paw']],tiny:[[.39,'bark'],[.78,'paw'],[1.45,'squeak'],[1.88,'paw']],squeak:[[.53,'squeak'],[.95,'chirp'],[1.3,'paw']],chute:[[1.94,'tap'],[4.47,'paw'],[4.81,'win']],shelf:[[2.12,'tap'],[4.19,'paw'],[4.65,'chirp']],race:[[1.55,'whistle'],[5.97,'win']],chimes:[[.58,'bell'],[1.2,'bell'],[2.05,'special']],bell:[[4.3,'pant']],pet:[[1.34,'huff']]}[id]||[]))if(old<n&&t>=n)this.fx(k)
    if(id==='picnic'&&old<1.69&&t>=1.69)this.fx('squeak')
    const beat=voiceBeats[id]
    if(beat&&by[id].after&&old<beat&&t>=beat)this.voice('after_'+id,!!sh.replay)

@@ -63,7 +63,7 @@ export const all=`1 squeak 0 5.15 🎾 - - squeak|Squeak the ball|There goes the
 0 otis -2.5 1.4 💤 trade - snore|Listen beside Otis|A little toy under the rug.
 0 possum 37 16 🍎 - - tap|Stand still and watch|Just checking the apple.
 0 juke -12.88 -6.1 🎵 - - special|Play a little tune
-0 pickle 14 24.9 🥒 invite|Make it twinkle
+0 pickle 14 24.9 🥒 invite - twinkle|Make it twinkle|You found the Christmas pickle!
 0 geese -6 34 🪿|Watch the ripples
 0 mirror 13.95 22.8 🪞 invite|Look in the mirror
 0 hens 36.6 10 🐔|Call the chickens

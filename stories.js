@@ -1,3 +1,4 @@
+import {levels} from './soundscape.js'
 // Both adventures use the same cover order. No storage changes on the shelf.
 export const stories=[
  {id:'go',name:'The Great Escape',art:'book/ball',url:'index.html'},
@@ -70,5 +71,6 @@ export function restartReminder(open,quiet){
  if(!open||quiet){reminder?.pause();return}
  reminder??=new Audio('./assets/restart-story.mp3')
  reminder.currentTime=0
+ reminder.volume=levels.voice
  reminder.play().catch(()=>{})
 }

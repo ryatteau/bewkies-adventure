@@ -1,3 +1,4 @@
+import {levels} from './soundscape.js'
 import {lines} from './lines.js'
 // No network probes for missing recordings. Each new cue owns its own element
 // so a stale media event can never start or stop a later performance.
@@ -17,7 +18,7 @@ export function storyteller(catalog=lines,make=()=>new Audio(),now=()=>performan
    try{
      const a=clip=make()
      a.onended=a.onerror=()=>{if(clip===a)pause()}
-     a.volume=.91;a.src='./'+cue.file
+     a.volume=.91*levels.voice;a.src='./'+cue.file
      Promise.resolve(a.play()).then(()=>{if(clip===a)playing=true;else a.pause()},()=>{if(clip===a)pause()})
    }catch{pause()}
    return true

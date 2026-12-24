@@ -67,6 +67,7 @@ export function movieNight(g,hud,clear,action){
  }
  function play(){
    const v=video
+   v.volume=.74
    v.muted=g.s.quiet
    state='loading';guard()
    v.play().catch(err=>{

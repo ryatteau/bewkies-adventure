@@ -2,8 +2,8 @@
 export function seedRandom(seed){
  let a=seed|0;return ()=>{a=(Math.imul(1664525,a)+1013904223)>>>0;return a/4294967296}
 }
-export function band(ctx){
- const mix=ctx.createGain(),voice=ctx.createGain();voice.connect(mix);mix.connect(ctx.destination);
+export function band(ctx,destination=ctx.destination){
+ const mix=ctx.createGain(),voice=ctx.createGain();voice.connect(mix);mix.connect(destination);
  mix.gain.value=.81;
  const rnd=seedRandom(607),noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
  let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=rnd()*2-1;

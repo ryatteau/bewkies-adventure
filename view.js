@@ -1,3 +1,4 @@
+import {sunroomMirror} from './sunroomMirror.js'
 import {outdoors} from './outdoors.js'
 import {resolution,spring,notice,passingCloud,yards} from './ramble.js'
 import {swallowtail} from './swallowtail.js'
@@ -34,7 +35,11 @@ export async function load(){
  sun.castShadow=true;sun.shadow.normalBias=.032;sun.shadow.bias=-.00024
  ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.shadowMap.autoUpdate=false
  let env=environment(sc),anim=life(sc,models,raccoons),otis=porchDog(sc),hand=pat(sc)
- const nut=at(squirrel(),0,0,0,sc),red=build(sc,0,0,0,b=>ball(b)),toy=build(sc,0,0,0,rope,.74),tire=pendulum(sc),marks=trailMarks(sc)
+ const trailLayer=new T.Group()
+ sc.add(trailLayer)
+ const glass=sunroomMirror(sc,{exclude:trailLayer})
+ glass.register(models)
+ const nut=at(squirrel(),0,0,0,sc),red=build(sc,0,0,0,b=>ball(b)),toy=build(sc,0,0,0,rope,.74),tire=pendulum(sc),marks=trailMarks(trailLayer)
  const spin=shade(sc,0,0,.93,.66,.69,.032)
  for(let pet of models){sc.add(pet.actor);pet.skin.castShadow=true}
  let selected=-1,lastDay=-1,camPos=new T.Vector3(),aim=new T.Vector3(),last='',lastShadow='',age=0
@@ -237,6 +242,18 @@ export async function load(){
    if(p.onRamp)rise=Math.max(rise,-h*dist*.76+.31)
    let camEnd=anchor.clone().add(v(-f*dist+h*.21,rise,-h*dist-f*.21))
    let look=anchor.clone().add(v(f*1.18,.12+height*.047-g.pitch*1.5,h*1.18))
+   // A slight shoulder offset keeps even Draco's reflected face in view.
+   if(!shot&&p.x<14.65&&p.x>11.8&&Math.abs(p.z-23)<1.8){
+     const weight=ease(.68,.97,f)*ease(11.8,12.65,p.x)*(1-ease(.64,1.8,Math.abs(p.z-23)))
+     camEnd.lerp(anchor.clone().add(v(-f*2.29-h*.83,1.35,-h*2.29+f*.83)),weight)
+     look.lerp(v(14.65,1.05,23),weight*.85)
+   }
+   // Frame the ornament over the shoulder. Keep the ordinary orbit and collision checks.
+   if(!shot&&g.pickleBeat!=null&&!opt.motion){
+     const blend=(1-ease(10.62,11,g.pickleBeat))*(1-ease(1.58,2.8,range(p,by.pickle)))
+     camEnd.lerp(anchor.clone().add(v(-f*1.46+h*1.28,1.02,-h*1.46-f*1.28)),blend)
+     look.lerp(anchor.clone().add(v(f*.96,.22,h*.96)),blend)
+   }
    if(!shot){
      camEnd=safeCamera(anchor,camEnd,s,p.i)
      look.lerp(anchor,.58*(1-ease(1.9,2.94,camEnd.distanceTo(anchor))))
@@ -253,6 +270,7 @@ export async function load(){
    const scale=Math.min(low?.68:1,mobile?Math.sqrt(850000/(W*H)):1)*factor
    let w2=Math.max(1,Math.round(W*scale)),h2=Math.max(1,Math.round(H*scale))
    if(ren.domElement.width!==w2||ren.domElement.height!==h2)ren.setSize(w2,h2,false)
+   glass.update(ren,cam,low||mobile)
    ren.render(sc,cam)
    if(w.errors.length)throw Error(w.errors[0])
    ctx.drawImage(ren.domElement,0,0,W,H);last=id||'walk';selected=p.i
@@ -262,6 +280,6 @@ export async function load(){
    let img=memories[key]=new Image()
    img.decoding='async';img.src='assets/story-'+key+'.webp'
  }
- return {draw,project,w,models,sc,cam,actors:anim,memories,tire}
+ return {draw,project,w,models,sc,cam,glass:glass.pane,disposeMirror:glass.dispose,actors:anim,memories,tire}
 }
 async function loadYard(){let yard=new Image();yard.src='./assets/yard.png';await yard.decode();return yard}

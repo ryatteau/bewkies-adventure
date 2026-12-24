@@ -10,7 +10,7 @@ import {welcome} from './welcome.js'
 import {animal,prepareCast} from './neighbors.js'
 import {barbecue} from './caleb.js'
 import {bakerSpot,grillSpot} from './solids.js'
-import {roundVacuum} from './props.js'
+import {roundVacuum,picklePrize} from './props.js'
 const white=0xfffbeb
 // A satin bow toy hung from the outside edge of the playhouse roof.
 function ribbonToy(scene){
@@ -96,10 +96,9 @@ export function life(scene,models,raccoons){
  },.82)
  const button=build(scene,12.52,.766,25.21,a=>a.box(blue,0,0,0,.5,.066,.132).orb(aqua,0,.053,0,.17))
  const robot=roundVacuum(scene)
- const mirror=animal(scene,'cat',.64);mirror.position.set(14.21,.059,23.13);mirror.rotation.y=-1.57
  const patch=build(scene,-4,.017,18,b=>b.orb(wood,0,0,0,1.12,.15,.84).orb(tan,0,.06,0,.57,.12,.34))
  const lid=build(scene,13,.072,28,b=>b.pole(0xaabbcc,0,0,0,.46,.062).pole(gold,0,.04,0,.32,.04))
- const music=build(scene,14,.64,24.86,b=>b.pole(leaf,0,0,0,.15,.427).orb(leaf,0,.166,0,.149).orb(leaf,.03,-.191,0,.19).orb(gold,0,.298,0,.052))
+ const prize=picklePrize(scene)
  const bedToy=build(scene,4,.24,26,rope)
  const ribbon=ribbonToy(scene)
  const branch=district(scene,raccoons)
@@ -170,9 +169,8 @@ export function life(scene,models,raccoons){
   baker.visible=id?id==='mud'||id==='awning':range(p,bakerSpot)<14
   baker.act(t,null,id==='mud'?ease(.31,1.48,q):f.mud&&!f.evening?.78:0,range(p,bakerSpot)<4)
   robot(id==='robot'?actor.find(a=>a.riding):null,q)
-  mirror.visible=id==='mirror';mirror.act(t,0,.07,-.12);mirror.rotation.z=.15*Math.sin(q*3)
   patch.visible=!f.dig||id==='dig';lid.visible=!f.lid;lid.rotation.z=.23*Math.sin(t*2)
-  music.rotation.z=.26*Math.sin(t*3);music.scale.setScalar(f.pickle?1.15+.16*Math.sin(6*t):1)
+  prize(p,t,!!f.pickle,g.pref.motion,g.pickleBeat)
   const spot=s.bed?returnedRope:by.toy
   bedToy.visible=!s.toy;bedToy.position.set(spot.x,s.bed?.39:.239,spot.z)
   ribbon(t,id==='prism',q,g.pref.motion)

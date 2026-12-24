@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {at,shade,ivory} from './scenery.js'
 import {build} from './yards.js'
-import {ease} from './roster.js'
+import {ease,bump,pulse} from './roster.js'
 import {wagon,vacuum} from './solids.js'
 
 const rubber=0x1a2027,black=0x242828,steel=0xb4bec3,bright=0xee2637,dark=0x992324,oak=0xeab676
@@ -121,5 +121,97 @@ export function roundVacuum(sc){
    unit.position.set(rider?.x??vacuum.x,vacuum.base,rider?.z??vacuum.z)
    unit.rotation.y=rider?.yaw??.64
    brush.rotation.y=rider?t*5:0
+ }
+}
+
+// Hide the Pickle prize profile and foil cap from pickle_rig.py.
+// Keep the original Z-up coordinates for the sunglasses from afterthought.ts.
+export function picklePrize(scene){
+ const root=at(new T.Group(),14,.70,24.86,scene)
+ root.name='Christmas pickle'
+ const prize=at(new T.Group(),0,-.33,0,root)
+ prize.rotation.x=-Math.PI/2
+ prize.scale.setScalar(.008)
+ const {sin,cos,PI}=Math,turn=2*PI
+ const section=[[-14,0],[-12,8],[-8,12],[1,14.8],[13,15.6],[28,15.7],[41,14.7],[57,14.2],[64,13.7],[71,12.3],[76,9.2],[80,6]]
+ const center=z=>5*cos((z+14)*PI/94)
+ function radius(z,q){
+   let i=1
+   while(z>section[i][0])i++
+   const [a,r]=section[i-1],[b,h]=section[i]
+   return (r+(h-r)*(z-a)/(b-a))*(1+.019*cos(7*q+.04*z)+.011*sin(4*q-.06*z))
+ }
+ const points=[],indices=[]
+ for(let j=0;j<=47;j++){
+   const z=-14+2*j
+   for(let i=0;i<32;i++){
+     const q=i*turn/32,r=radius(z,q),a=j*32+i,b=j*32+(i+1)%32
+     points.push(center(z)+r*cos(q),r*sin(q),z)
+     if(j)indices.push(a-32,b-32,a,b-32,b,a)
+   }
+ }
+ const skin=new T.BufferGeometry()
+ skin.setAttribute('position',new T.Float32BufferAttribute(points,3));skin.setIndex(indices);skin.computeVertexNormals()
+ round(prize,skin,0x168442,0,0,0,.06,.28)
+ const bumps=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshStandardMaterial({roughness:.32}),77)
+ let n=0
+ for(let i=1;i<12;i++)for(let j=0;j<7;j++){
+   const q=j*turn/7+i*2.399+.11*cos(i*5+j*3),z=i*6.95-6+1.35*cos(i+j)
+   if(sin(q)<-.54&&z>20&&z<63)continue
+   const r=radius(z,q)-.32,b=1.44+.47*cos(q*4+i)
+   bumps.setMatrixAt(n,new T.Matrix4().makeScale(b,b,1.3*b).setPosition(center(z)+r*cos(q),r*sin(q),z))
+   bumps.setColorAt(n++,new T.Color(j%3?0x71b92c:0xb1dc65))
+ }
+ bumps.count=n;prize.add(bumps)
+ const cap=new T.LatheGeometry([[0,75.5],[10.8,75.5],[10.8,79],[9.8,84],[5,85],[4,87],[0,87]].map(p=>new T.Vector2(...p)),32)
+ round(prize,cap,0xffb923,-5,0,0,.28,.27).rotation.x=PI/2
+ for(const [z,r] of [[76,10.8],[82.3,10.35],[85,5.5],[92.6,7.8]]){
+   const ring=round(prize,new T.TorusGeometry(r,z>90?1.85:.8,6,28),0xffcc46,-5,0,z,.23,.27)
+   if(z>90)ring.rotation.x=PI/2
+ }
+ const face=new T.Group(),frames=new T.Group();
+ prize.add(face);face.position.set(-2.4,-15.2,52);face.add(frames);
+ const enamel=new T.MeshStandardMaterial({color:0x140d18,roughness:.31});
+ const rim=new T.MeshStandardMaterial({color:0xffb923,roughness:.21,metalness:.22});
+ const lens=new T.MeshStandardMaterial({color:0x110c25,roughness:.17});
+ const ivory=new T.MeshBasicMaterial({color:0xfff7cf});
+ const bead=(g,m,x,y,z,a,b,c)=>{
+   const o=new T.Mesh(new T.SphereGeometry(1,22,14),m);
+   o.position.set(x,y,z);o.scale.set(a,b,c);g.add(o);return o
+ };
+ const line=(g,m,v,r)=>{
+   const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v.map(p=>new T.Vector3(...p))),20,r,8),m);
+   g.add(o);return o
+ };
+ for(const d of [-1,1]){
+   bead(frames,rim,d*7.35,0,3.25,7.82,2.25,7.32);
+   bead(frames,lens,d*7.35,-1.23,3.21,6.64,2,6.06);
+   line(frames,rim,[[d*14.2,0,5],[d*15,6,6],[d*14,16,4]],.84);
+   line(frames,ivory,[[d*7.35-4,-2.94,4.2],[d*7.35-2.5,-3.01,6.2],[d*7.35,-2.99,7.3]],.48);
+ }
+ line(frames,rim,[[-15,-.4,8],[-9,-.9,9.6],[0,-1,7.2],[9,-.9,9.6],[15,-.4,8]],1.15);
+ const smile=line(face,enamel,[[-8,1,-6],[-4,-.8,-10],[1,-1.4,-10.3],[6,-.7,-7],[8,.1,-4]],1.32);
+ line(face,ivory,[[-6,-.6,-7],[-3,-2,-8.6],[1,-2.5,-8.8],[6,-1.7,-6]],1.04);
+ const wink=line(frames,ivory,[[4,-3.2,2],[7,-3.6,4],[11,-3.2,2]],.69);
+
+ frames.rotation.y=-.08
+ return (p,t,found,still,beat)=>{
+   const dx=p.x-14,dz=p.z-24.86
+   root.visible=dx*dx+dz*dz<225
+   if(!root.visible)return
+   root.rotation.y=Math.atan2(dx,dz)
+   const q=beat??-1,live=q>=0&&q<11,dance=live&&!still
+   const lift=dance?bump(q,0,.18,6.22,6.4):0
+   const shimmy=dance?bump(q,7.82,8.08,10.38,10.72):0
+   const glint=live?pulse(q,10.48,.19):0
+   const idle=still?0:.085*sin(2.4*t)
+   root.rotation.z=live?lift*.19*sin(q*9)+shimmy*.32*sin((q-8)*12)+idle*ease(10.72,11,q):idle
+   root.position.y=.70+lift*(.135+.068*sin(q*9))+.1*shimmy+(dance?.09*glint:0)
+   root.scale.setScalar((found?1.12:1)+.09*lift+.07*shimmy)
+   frames.position.z=dance?7*bump(q,6.43,7.04,7.50,7.82)-1.1*pulse(q,7.87,.055):0
+   frames.rotation.y=-.08+(dance?.16*bump(q,6.43,7.12,7.49,7.82):0)
+   rim.emissive.setHex(0xffb222)
+   rim.emissiveIntensity=live?.22+.78*glint:0
+   wink.visible=found&&!still&&(live?glint>.42:t%5<.32)
  }
 }
