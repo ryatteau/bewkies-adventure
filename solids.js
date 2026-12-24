@@ -77,7 +77,7 @@ export function fixtures(walls,trees,high){
  for(let i=0;i<25;i++)pole(edgeTreeX(i),-7+i*1.86,.24,3.9,'',0,'wood')
  for(let [x,z] of pots)pole(x,z,.225,.45)
  for(let [x,z] of [[1.98,8],[-6.3,20]]){box(x,z,.098,.096,.728);box(x,z,.41,.472,1.02,'',.64)}
- for(let x of [8,10,12,15])for(let z of [22,26.17])box(x,z,.18,.18,2.52)
+ for(let x of [8,10,12,15])for(let z of [22,26.17])box(x,z,.18,.18,2.52,'',0,'post')
  for(let k of [-1,1]){
    box(17,17+1.52*k,.31,.114,1.21)
    for(let j of [-1,1])pole(10+1.22*k,14+j,.07,1.6)

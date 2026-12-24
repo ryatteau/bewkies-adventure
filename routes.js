@@ -20,8 +20,14 @@ for(const a of [[0,22.55,2.5,.32,'flap'],[6.7,9,.2,2.1,'nest'],[29.5,13.5,.3,1.6
 for(const a of [[9,22,2,.16],[13.5,22,3,.16],[11.5,26.25,7,.18],[15,24,.17,4],[8,22.7,.18,1.55],[8,25.9,.18,.8]])rect(...a,2.5,'sun')
 for(const a of [[-7,-1.7,.15,3.5],[-6.15,-3.53,1.7,.15]])rect(...a,2.5,'link')
 fixtures(walls,trees,high)
+// Only followers need extra turning space. Keep the lead's precise controls and
+// the original interaction distances around small props and puzzle pieces.
+const buildingTypes=new Set(['sun','house','link','post'])
+const roomRadius=[.71,.72,.75,.85]
+const roomPad=(s,i)=>i===s.pet?0:roomRadius[i]+.035
 const bins=new Map(),bin=(x,z)=>Math.floor(x/2)+64*Math.floor(z/2)
 for(const w of walls){
+ w.building=buildingTypes.has(w.type)||w.gate==='invite'||w.gate==='cushion'||w.action==='mirror'
  for(let u=Math.floor((w.x-w.hx-.92)/2);u<=Math.floor((w.x+w.hx+.92)/2);u++)
  for(let v=Math.floor((w.z-w.hz-.92)/2);v<=Math.floor((w.z+w.hz+.92)/2);v++){
    const k=u+v*64
@@ -44,11 +50,24 @@ export function separation(w,x,z){
  return u>0&&v>0?Math.sqrt(u*u+v*v):Math.max(u,v)
 }
 const heights=[.962,.795,.835,1.15],empty=[]
-export function wallAt(x,z,s,i=0,r=.32,h=0,top=h+heights[i],except=null){
+export function wallAt(x,z,s,i=0,r=.32,h=0,top=h+heights[i],except=null,room=0){
  for(let w of bins.get(bin(x,z))||empty){
-   if(w===except||w.h<=h||w.base>=top||Math.abs(x-w.x)>w.hx+r||Math.abs(z-w.z)>w.hz+r)continue
-   if(closed(w,s,i)&&separation(w,x,z)<r-.00001)return w
+   const pad=w.building?Math.max(r,room):r
+   if(w===except||w.h<=h||w.base>=top||Math.abs(x-w.x)>w.hx+pad||Math.abs(z-w.z)>w.hz+pad)continue
+   if(closed(w,s,i)&&separation(w,x,z)<pad-.00001)return w
  }
+}
+export function buildingAt(x,z,s,i,r=roomRadius[i]){
+ for(const w of bins.get(bin(x,z))||empty)
+   if(w.building&&closed(w,s,i)&&separation(w,x,z)<r)return w
+}
+export function sameRoom(a,b,s,i){
+ const steps=Math.ceil(range(a,b)/.12)
+ for(let j=0;j<=steps;j++){
+   const t=j/(steps||1)
+   if(buildingAt(mix(a.x,b.x,t),mix(a.z,b.z,t),s,i,.035))return false
+ }
+ return true
 }
 export function sight(a,b,s,i,r=.025,except=null){
  const n=Math.max(1,Math.ceil(range(a,b)/.054)),dy=(b.y??.49)-(a.y??.49)
@@ -106,6 +125,23 @@ export function bodyHit(p,s,yaw=p.yaw,x=p.x,z=p.z){
    if(Math.abs(u-swing.x)<swing.r+r&&Math.abs(v-tireZ(s))<tireHalfDepth+r&&h+heights[p.i]>.61)return swing
  }
 }
+// The planner leaves room to turn. At a door, test the actual facing so
+// companions can still fit through the opening lengthwise.
+const outlines=[
+ [[-.46,.29],[0,.32],[.39,.32]],
+ [[-.91,.19],[-.57,.22],[-.26,.24],[.08,.25],[.43,.26]],
+ [[-.96,.2],[-.62,.23],[-.27,.25],[.08,.26],[.46,.27]],
+ [[-.84,.21],[-.48,.31],[-.07,.32],[.34,.32],[.69,.27]]
+]
+export function companionHit(p,s,yaw=p.yaw,x=p.x,z=p.z){
+ const hit=bodyHit(p,s,yaw,x,z)
+ if(hit)return hit
+ const f=Math.sin(yaw),c=Math.cos(yaw)
+ for(const [d,r] of outlines[p.i]){
+   const w=buildingAt(x+f*d,z+c*d,s,p.i,r)
+   if(w)return w
+ }
+}
 // The tire moves even when the pets are standing still or watching the squirrel.
 // Carry a touching pet only as far as the moving face, before testing its next step.
 export function separateSwing(p,s){
@@ -124,11 +160,11 @@ export function separateSwing(p,s){
  if(!bodyHit(p,s,p.yaw,p.x,clearZ))p.z=clearZ
 }
 const nearTire=(x,z,r)=>Math.abs(x-swing.x)<swing.r+r&&Math.abs(z-swing.z)<.448+r
-export function clear(a,b,s,i,r=radius(i)){
+export function clear(a,b,s,i,r=radius(i),pad=roomPad(s,i)){
  let n=Math.max(1,Math.ceil(range(a,b)*(r<.1?25:6)))
  for(let j=1;j<=n;j++){
    let x=mix(a.x,b.x,j/n),z=mix(a.z,b.z,j/n)
-   if(wallAt(x,z,s,i,r)||nearTire(x,z,r))return false
+   if(wallAt(x,z,s,i,r,0,undefined,null,pad)||nearTire(x,z,r))return false
  }
  return true
 }
@@ -136,7 +172,7 @@ export function stable(p,s,i,r=[.595,.463,.472,.634][i]){
  if(p.id==='swing')return {...swing.wait}
  if(p.id==='scratch')return point(7,14.14)
  if(!Number.isFinite(p.x+p.z)||p.x<-15||p.z<-9.5||p.x>40.5||p.z>38.5)p={x:0,z:4}
- const blocked=(x,z)=>wallAt(x,z,s,i,r)||nearTire(x,z,r)
+ const blocked=(x,z)=>wallAt(x,z,s,i,r,0,undefined,null,roomPad(s,i))||nearTire(x,z,r)
  if(!blocked(p.x,p.z))return point(p.x,p.z)
  for(let d=.12;d<6;d+=.12)for(let a=0;a<6.28;a+=.39){
   let x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d
@@ -147,10 +183,10 @@ export function stable(p,s,i,r=[.595,.463,.472,.634][i]){
 // Lazy clearance grid. Each pet has a distinct footprint, shared doors and restricted links.
 const grids=new Map(),key=(x,z)=>x+z*114
 function grid(s,i){
- const id=[i,s.time,+!!s.flags.cart,+!!s.flags.ramp,+!!s.flags.basket].join('-')+walls.filter(w=>w.gate&&closed(w,s,i)).map(w=>w.gate).join('.')
+ const id=[i,roomPad(s,i),s.time,+!!s.flags.cart,+!!s.flags.ramp,+!!s.flags.basket].join('-')+walls.filter(w=>w.gate&&closed(w,s,i)).map(w=>w.gate).join('.')
  if(grids.has(id))return grids.get(id)
  let cells=new Uint8Array(114*100)
- for(let u=1;u<112;u++)for(let v=2;v<97;v++)cells[key(u,v)]=+!wallAt(u/2-15,v/2-10,s,i,[.51,.423,.426,.53][i])
+ for(let u=1;u<112;u++)for(let v=2;v<97;v++)cells[key(u,v)]=+!wallAt(u/2-15,v/2-10,s,i,[.51,.423,.426,.53][i],0,undefined,null,roomPad(s,i))
  if(grids.size>14)grids.clear()
  grids.set(id,cells);return cells
 }
@@ -167,7 +203,7 @@ export function route(a,b,s,i){
  const pos=k=>point((k%114)/2-15,Math.floor(k/114)/2-10)
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
   let k=key(Math.round(2*a.x)+30+dx,Math.round(2*a.z)+20+dz)
-  if(g[k]&&!nearTire(pos(k).x,pos(k).z,r)&&clear(a,pos(k),s,i,radius(i)+.002)){q.push(k);from[k]=-2}
+  if(g[k]&&!nearTire(pos(k).x,pos(k).z,r)&&clear(a,pos(k),s,i,radius(i)+.002,0)){q.push(k);from[k]=-2}
  }
  for(let n=0;n<q.length;n++){
   let k=q[n],p=pos(k),d=range(p,best)
@@ -224,20 +260,20 @@ export function walkRamp(p,angle,force,dt){
 export function rampPitch(p){
  return p.onRamp?-.629*clamp((p.z-lip+.22)/.47)*clamp((landing.z-p.z)/.45):0
 }
-export function advance(p,angle,speed,dt,s){
+export function advance(p,angle,speed,dt,s,hitTest=bodyHit){
  const v=1-Math.exp(-dt*(speed?13:22)),before=point(p.x,p.z)
  p.speed=mix(p.speed||0,speed,v)
  const dist=p.speed*dt,n=Math.max(1,Math.ceil(dist/.058))
  for(let j=0;j<n;j++){
   let turn=speed?clamp(wrap(angle-p.yaw),-dt*8/n,dt*8/n):0
   let dx=Math.sin(angle)*dist/n,dz=Math.cos(angle)*dist/n,yaw=p.yaw+turn
-  if(!bodyHit(p,s,yaw,p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;p.yaw=yaw;continue}
-  if(!bodyHit(p,s,yaw))p.yaw=yaw
-  const hit=bodyHit(p,s,p.yaw,p.x+dx,p.z+dz)
+  if(!hitTest(p,s,yaw,p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;p.yaw=yaw;continue}
+  if(!hitTest(p,s,yaw))p.yaw=yaw
+  const hit=hitTest(p,s,p.yaw,p.x+dx,p.z+dz)
   // A straight walk up the path glides past the free end, away from the post.
   if(hit===swing&&dz*(p.z-tireZ(s))<0&&Math.abs(dz)>1.5*Math.abs(dx)&&p.x>=swing.x-.3){
     const x=p.x+dist/n
-    if(!bodyHit(p,s,p.yaw,x,p.z)){p.x=x;continue}
+    if(!hitTest(p,s,p.yaw,x,p.z)){p.x=x;continue}
   }
   if(hit&&hit!==swing){
     const f=Math.sin(p.yaw),c=Math.cos(p.yaw)
@@ -253,10 +289,10 @@ export function advance(p,angle,speed,dt,s){
     let dot=Math.min(0,dx*nx+dz*nz)
     if(hit.r&&Math.abs(dx*nz-dz*nx)<1e-6)continue
     let x=p.x+dx-nx*dot,z=p.z+dz-nz*dot
-    if(Math.hypot(x-p.x,z-p.z)>.0001&&!bodyHit(p,s,p.yaw,x,z)){p.x=x;p.z=z;continue}
+    if(Math.hypot(x-p.x,z-p.z)>.0001&&!hitTest(p,s,p.yaw,x,z)){p.x=x;p.z=z;continue}
   }
-  if(!bodyHit(p,s,p.yaw,p.x+dx,p.z))p.x+=dx
-  if(!bodyHit(p,s,p.yaw,p.x,p.z+dz))p.z+=dz
+  if(!hitTest(p,s,p.yaw,p.x+dx,p.z))p.x+=dx
+  if(!hitTest(p,s,p.yaw,p.x,p.z+dz))p.z+=dz
  }
  let d=range(before,p)
  p.y=ground(p.x,p.z);p.walk+=d;p.gait=mix(p.gait,clamp(d/dt/1.75),v);p.idle=d>.003?0:p.idle+dt

@@ -1,5 +1,5 @@
 import {range,bearing,wrap,raining,by} from './trail.js'
-import {stable,route,walkRamp,advance,ground,point,fly,hop,high,clear,nearest,bodyHit} from './routes.js'
+import {stable,route,walkRamp,advance,ground,point,fly,hop,high,clear,nearest,companionHit,sameRoom} from './routes.js'
 import {clamp,mix} from './roster.js'
 export function group(s){
  let start=stable(s,s,s.pet),j=0
@@ -18,17 +18,28 @@ export function follow(g,p,target,dt,stop=.5){
   if(d>4)hop(p,stable(point(p.x+1.1,p.z+.5),g.s,p.i))
   return
  }
- if(d<stop){p.speed=0;advance(p,p.yaw,0,dt,g.s);return}
- if((p.wait-=dt)<=0||!p.path?.length){
+ // A new follower may inherit a tight position after switching pets.
+ if(companionHit(p,g.s)?.building){
+   for(let j=1;j<=12;j++){
+     const yaw=p.yaw+Math.ceil(j/2)*(j%2?1:-1)*Math.PI/6
+     if(!companionHit(p,g.s,yaw)){p.yaw=yaw;break}
+   }
+ }
+ if(d<stop&&sameRoom(p,target,g.s,p.i)){p.speed=0;advance(p,p.yaw,0,dt,g.s,companionHit);return}
+ if((p.wait-=dt)<=0||!p.path){
   p.path=route(p,target,g.s,p.i);p.wait=.5+p.i*.055
  }
  while(p.path.length>1&&range(p.path[0],p)<.114)p.path.shift()
  let a=p.path[0]||p,blocked=range(a,p)<.067
  let speed=blocked?0:Math.min(5.6,1.25+d*.62,range(a,p)*5.86)
- let moved=advance(p,bearing(p,a),speed,dt,g.s)
+ let moved=advance(p,bearing(p,a),speed,dt,g.s,companionHit)
  p.stuck=moved<.004?(p.stuck||0)+dt:0
  if(p.stuck>1){p.wait=0;p.path=[];p.stuck=0}
 }
+// Finish crossing the threshold before waiting, even if the lead is
+// already visible through the open doorway.
+const inSunroom=p=>p.x>8&&p.x<15&&p.z>22&&p.z<26.25
+const together=(a,b,s,i)=>inSunroom(a)===inSunroom(b)&&sameRoom(a,b,s,i)
 export function friends(g,dt){
  let {s,pack,lead:p}=g,l=0,reserved=[p]
  for(let f of pack){
@@ -39,19 +50,21 @@ export function friends(g,dt){
   let wait=(g.collect>0||g.rest)?1.6:3.9
   if(raining(s)&&!s.flags[['bell','canopy','peg','dry'][f.i]]&&g.collect<=0){b=[point(36,11),point(30,18),point(32.6,16),point(34,13.8)][f.i];wait=.35}
   else if(f.job&&f.age<2.3){b=f.job;wait=.6}
-  else if(range(f,p)<wait&&reserved.every(a=>range(f,a)>1.25)&&!f.flight)b=f
+  else if(range(f,p)<wait&&together(f,p,s,f.i)&&reserved.every(a=>range(f,a)>1.25)&&!f.flight)b=f
   else if(reserved.some(a=>range(a,b)<1))b=point(b.x+.9,b.z-.85)
-  if(g.rest&&range(p,f)<2.6)b=f
+  if(g.rest&&range(p,f)<2.6&&together(f,p,s,f.i))b=f
   if(b!==f){
     for(let a of reserved){
       let gap=range(b,a)
       if(gap<1.21){let angle=bearing(a,b)+.21;b=point(a.x+1.36*Math.sin(angle),a.z+1.36*Math.cos(angle))}
     }
   }
-  follow(g,f,b,dt,b===f?1:.44)
+  // A formation slot behind a wall would strand a friend on the other side.
+  if(b!==f&&wait>=1.6&&!together(p,b,s,f.i))b=p
+  follow(g,f,b,dt,b===f||b===p?1:.44)
   if(f.idle>.48&&range(f,p)>1.2){
     let yaw=f.yaw+wrap(bearing(f,p)-f.yaw)*dt*1.38
-    if(!bodyHit(f,s,yaw))f.yaw=yaw
+    if(!companionHit(f,s,yaw))f.yaw=yaw
   }
   reserved.push(f)
  }

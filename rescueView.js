@@ -124,21 +124,19 @@ export async function view(canvas){
     actors[4]=still(target.x+d*Math.sin(a),target.z+d*Math.cos(a),a,q?'nuzzle':'sit',q||1)
     puppy=null
    }else{
-    if(!puppy||distance(puppy,p)>5)puppy=still(p.x-1.2,p.z-.5)
-    const alongside=g.ready&&!g.nav&&p.gait<.21||!!act
-    const a=bearing(puppy,p),d=alongside?0:Math.min(4*dt,Math.max(0,distance(puppy,p)-1.18))
-    puppy.yaw+=wrap(a-puppy.yaw)*Math.min(1,dt*7)
-    puppy.x+=Math.sin(a)*d;puppy.z+=Math.cos(a)*d;puppy.distance+=d;puppy.gait=d/(4*dt||1)
-    if(alongside){
-      const side=s.index===byId.family?.95:-1.04
-      const ease=1-Math.exp(-dt*12)
-      const step=Math.hypot(p.x+side-puppy.x,p.z+.45-puppy.z)*ease
-      puppy.distance+=step;puppy.gait=Math.min(1,step/(4*dt||1))
-      puppy.x+=(p.x+side-puppy.x)*ease
-      puppy.z+=(p.z+.45-puppy.z)*ease
-      const face=bearing(puppy,s.index===byId.family?{x:.2,z:65}:p)
-      puppy.yaw+=wrap(face-puppy.yaw)*ease
+    if(!puppy||distance(puppy,p)>12){
+      const spawn={x:p.x-1.2,z:p.z-.5}
+      puppy=g.escortClear(p,spawn)?still(spawn.x,spawn.z):still(p.x,p.z)
     }
+    const alongside=g.ready&&!g.nav&&p.gait<.21||!!act
+    const side=s.index===byId.family?.95:-1.04
+    const slot={x:p.x+side,z:p.z+.45}
+    const goal=alongside&&g.escortClear(p,slot)?slot:p
+    const x=puppy.x,z=puppy.z
+    const step=g.escortStep(puppy,goal,dt,goal===p?1.18:0)
+    puppy.distance+=step;puppy.gait=step/(4*dt||1)
+    const face=step>.001?bearing({x,z},puppy):bearing(puppy,alongside&&s.index===byId.family?{x:.2,z:65}:p)
+    puppy.yaw+=wrap(face-puppy.yaw)*Math.min(1,dt*7)
     puppy.y=g.floor(puppy.x,puppy.z)
     puppy.collar=s.index>=byId.family||act?.id==='tag'&&act.t/act.duration>=.85;actors[4]=puppy
     if(s.index>=byId.call)actors[6]=still(.2,65,bearing({x:.2,z:65},p),'wag')

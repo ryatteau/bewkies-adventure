@@ -236,20 +236,20 @@ export class Rescue{
    }
    return !(this.home?homeProps:this.walls).some(w=>Math.abs(x-w.x)<w.w/2+pad&&Math.abs(z-w.z)<w.d/2+pad)
  }
- path(goal=this.goal,reach=1.16){
+ path(goal=this.goal,reach=1.16,start=this.p){
    if(!goal)return []
    if(goal.id==='crawl'||goal.id==='tunnel')reach=Math.min(reach,.38)
    const grid=.5,Q=[],seen=new Set(),pt=(x,z,parent)=>({x,z,parent})
    function add(q){const k=q.x+100*q.z;if(!seen.has(k)){seen.add(k);Q.push(q)}}
-   const cx=Math.round(this.p.x/grid)*grid,cz=Math.round(this.p.z/grid)*grid
+   const cx=Math.round(start.x/grid)*grid,cz=Math.round(start.z/grid)*grid
    if(this.free(cx,cz))add(pt(cx,cz))
    else{
      // The closest grid point can be inside a tent pole or backpack.
      for(const dx of [-grid,0,grid])for(const dz of [-grid,0,grid]){
        const x=cx+dx,z=cz+dz
-       if(this.free(x,z)&&this.free((x+this.p.x)/2,(z+this.p.z)/2))add(pt(x,z))
+       if(this.free(x,z)&&this.free((x+start.x)/2,(z+start.z)/2))add(pt(x,z))
      }
-     Q.sort((a,b)=>distance(a,this.p)-distance(b,this.p))
+     Q.sort((a,b)=>distance(a,start)-distance(b,start))
    }
    for(let i=0;i<Q.length&&i<18000;i++){
      const q=Q[i]
@@ -260,10 +260,36 @@ export class Rescue{
      }
      for(const [a,b] of [[0,1],[-1,0],[1,0],[0,-1],[-1,1],[1,1],[1,-1],[-1,-1]]){
        let x=q.x+grid*a,z=q.z+grid*b
-       if(!seen.has(x+100*z)&&this.free(x,z)&&this.free((q.x+x)/2,(q.z+z)/2))add(pt(x,z,q))
+       if(!seen.has(x+100*z)&&this.free(x,z)&&this.free((q.x+x)/2,(q.z+z)/2)&&
+          (start===this.p||!a||!b||this.escortClear(q,{x,z})))add(pt(x,z,q))
      }
    }
    return []
+ }
+ // The rescued puppy uses the same obstacles as the lead, even during
+ // a sideways move into the family pose. Only replan when sight is blocked.
+ escortClear(a,b){
+   const n=Math.max(1,Math.ceil(distance(a,b)/.09))
+   for(let j=1;j<=n;j++)if(!this.free(a.x+(b.x-a.x)*j/n,a.z+(b.z-a.z)*j/n))return false
+   return true
+ }
+ escortStep(dog,goal,dt,stop){
+   let target=goal
+   if(!this.escortClear(dog,goal)){
+     if((dog.replan=(dog.replan||0)-dt)<=0){
+       dog.route=this.path(goal,.45,dog);dog.replan=.4
+     }
+     while(dog.route?.length&&distance(dog,dog.route[0])<.06)dog.route.shift()
+     target=dog.route?.[0]
+     if(!target||!this.escortClear(dog,target))return 0
+     stop=0
+   }else dog.replan=0
+   const d=distance(dog,target)
+   if(d<=stop)return 0
+   const step=Math.min(4*dt,d-stop)
+   dog.x+=(target.x-dog.x)*step/d
+   dog.z+=(target.z-dog.z)*step/d
+   return step
  }
  walk(goal=this.goal,reach){
    if(this.up){this.note('Use the gold button to keep climbing!');return}
