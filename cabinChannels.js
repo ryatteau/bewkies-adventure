@@ -7,5 +7,6 @@ export const channels=[
  {id:'balloons',title:'Up, Up & Away',icon:'🎈',file:'balloons.mp4',available:true,
   captions:[[0,'♪ A little whistle'],[5,'Whoosh! Through the clouds'],[15,'A butterfly on your nose…'],[20.4,'Achoo!']]},
  {id:'chase',title:'Bewkie & the Butterfly',icon:'🦋',file:'chase.mp4',available:true,
-  captions:[[0,'♪ A sunny morning'],[1.45,'A flutter of blue!'],[3.5,'Pitter-patter, pitter-patter…'],[5.2,'Boing!'],[6.6,''],[10.1,'One more leap!'],[12,''],[15,'Stay very still…'],[19,'♪ A little chime']]}
+  captions:[[0,'♪ A sunny morning'],[1.45,'A flutter of blue!'],[3.5,'Pitter-patter, pitter-patter…'],[5.2,'Boing!'],[6.6,''],[10.1,'One more leap!'],[12,''],[15,'Stay very still…'],[19,'♪ A little chime']]},
+ {id:'dog-house',title:'Christmas at the Dog House',icon:'🎄',file:'dog-house.mp4',available:true,lean:12.7,captions:[[0,'♪ Vivian · Christmas at the Dog House'],[4,'']]},
 ]
