@@ -36,7 +36,41 @@ export function movieNight(g,hud,clear,action){
    if(tab){tab.opener=null;tab.location.replace(site)}
  }
  const label=()=>atTree()?'Christmas Pickle ↗':p.x>3.45&&Math.abs(p.z)<1.4?'Go outside':Math.abs(p.x)<2.72&&p.z>=-1.75&&p.z<.75?'Sit & watch':''
+ // Hold one complete Christmas show for replays during this visit.
+ let christmasURL,download,progress=''
+ function cancelDownload(){
+   download?.abort();download=null;progress=''
+ }
+ async function loadChristmas(v,url){
+   const controller=download=new AbortController()
+   const reset=()=>{
+     clearTimeout(timeout)
+     timeout=setTimeout(()=>{if(download===controller)fail()},30000)
+   }
+   state='loading';progress='Loading show…';reset()
+   try{
+     const response=await fetch(url,{signal:controller.signal})
+     if(!response.ok)throw Error('TV download failed')
+     const size=Number(response.headers.get('Content-Length'))
+     const reader=response.body.getReader(),chunks=[]
+     let bytes=0
+     while(true){
+       const {done,value}=await reader.read()
+       if(download!==controller)return
+       if(done)break
+       reset();chunks.push(value);bytes+=value.length
+       if(size)progress='Loading show '+Math.min(99,Math.floor(100*bytes/size))+'%'
+     }
+     if(!bytes||(size&&bytes!==size))throw Error('Incomplete show')
+     christmasURL=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}))
+     download=null;progress='';v.src=christmasURL
+     play()
+   }catch(err){
+     if(download===controller)fail()
+   }
+ }
  function stop(){
+   cancelDownload()
    clearTimeout(timeout)
    if(video){
      video.onended=video.onerror=video.onplaying=video.onwaiting=video.ontimeupdate=null
@@ -47,6 +81,7 @@ export function movieNight(g,hud,clear,action){
    c.lean=0
  }
  function leave(){
+   if(christmasURL)URL.revokeObjectURL(christmasURL)
    stop();matte?.removeFromParent();matte?.material.dispose();card.dispose();remote.remove();link.remove();clear()
    g.cabin=null;g.p=outside;g.p.gait=0;g.changed()
  }
@@ -62,7 +97,7 @@ export function movieNight(g,hud,clear,action){
  }
  function pause(){
    if(video&&['playing','loading'].includes(state)){
-     state='paused';clearTimeout(timeout);video.pause()
+     cancelDownload();state='paused';clearTimeout(timeout);video.pause()
    }
  }
  function play(){
@@ -100,7 +135,12 @@ export function movieNight(g,hud,clear,action){
      stop();state='ended';awarded=!g.s.moviePatch
      if(awarded){g.s.moviePatch=true;g.save();g.sound('gift')}
    }
-   v.src='./assets/cabin-tv/'+channel.file
+   const url='./assets/cabin-tv/'+channel.file
+   if(channel.id==='dog-house'){
+     v.dataset.program=channel.id
+     if(!christmasURL)return loadChristmas(v,url+'?tv=2')
+     v.src=christmasURL
+   }else v.src=url
    play()
  }
  function input(a){
@@ -193,7 +233,7 @@ export function movieNight(g,hud,clear,action){
    number.textContent=g.t<showUntil?'CH '+(index+1):''
    const sub=state==='playing'?channels[index].captions.filter(([t])=>t<=video.currentTime).at(-1)?.[1]:
      state==='choices'?(pad?'◀  ▶   D-pad    ·    A  Watch    ·    B  Get up':'←  →  Choose    ·    E  Watch    ·    Q  Get up'):
-     state==='loading'?'Tuning…':state==='paused'?'Press Play':''
+     state==='loading'?progress||'Tuning…':state==='paused'?'Press Play':''
    if(caption.textContent!==(sub||''))caption.textContent=sub||''
    const key=[state,index,pad].join()
    if(prev===key)return
