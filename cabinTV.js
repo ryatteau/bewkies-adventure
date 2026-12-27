@@ -119,25 +119,28 @@ export function movieNight(g,hud,clear,action){
    if(!channel.available){state='soon';return}
    const v=video=document.createElement('video')
    v.playsInline=true;v.hidden=true;v.disablePictureInPicture=true
-   remote.append(v)
+   remote.prepend(v)
    v.onerror=fail
    v.onwaiting=()=>{if(state==='playing'){state='loading';guard()}}
    v.onplaying=()=>{
      if(state==='paused'||g.panel){v.pause();return}
      clearTimeout(timeout);state='playing'
      if(!texture){
+       if(channel.id==='dog-house')return
        texture=new T.VideoTexture(v)
        texture.colorSpace=T.SRGBColorSpace
      }
    }
    v.onended=e=>{
-     if(!e.isTrusted||!v.ended||!texture||v.error||!Number.isFinite(v.duration)||v.currentTime<v.duration-.15)return
+     if(!e.isTrusted||!v.ended||(!texture&&v.hidden)||v.error||!Number.isFinite(v.duration)||v.currentTime<v.duration-.15)return
      stop();state='ended';awarded=!g.s.moviePatch
      if(awarded){g.s.moviePatch=true;g.save();g.sound('gift')}
    }
    const url='./assets/cabin-tv/'+channel.file
    if(channel.id==='dog-house'){
      v.dataset.program=channel.id
+     v.hidden=false
+     v.style.cssText='position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;visibility:hidden;pointer-events:none'
      if(!christmasURL)return loadChristmas(v,url+'?tv=2')
      v.src=christmasURL
    }else v.src=url
@@ -249,6 +252,31 @@ export function movieNight(g,hud,clear,action){
    if(state!=='choices')button(keys,'Channels','back')
    button(keys,'Get up','upOff')
  }
+ // The viewing camera is fixed. Composite the native movie onto its screen
+ // and redraw the room only when the viewport changes or playback ends.
+ let backdrop=''
+ function reuseRoom(w,h){
+   if(!video||video.hidden){backdrop='';return false}
+   const key=w+'x'+h
+   if(backdrop===key&&video.style.visibility==='visible')return true
+   backdrop=key
+   return false
+ }
+ function projectMovie(screen,camera){
+   const w=remote.clientWidth,h=remote.clientHeight
+   if(!w||!h)return
+   const point=(x,y)=>{
+     const p=screen.localToWorld(new T.Vector3(x,y,0)).project(camera)
+     return [(1+p.x)*w/2,(1-p.y)*h/2]
+   }
+   // The camera has pitch but no yaw. The horizontal edges remain parallel.
+   const [x,y]=point(-2.8,1.575),[right]=point(2.8,1.575)
+   const [left,bottom]=point(-2.8,-1.575),[end]=point(2.8,-1.575)
+   const k=(right-x)/(end-left)
+   const m=[(right-x)/960,0,0,0,(left*k-x)/540,(bottom*k-y)/540,0,(k-1)/540,0,0,1,0,x,y,0,1]
+   video.style.transform='matrix3d('+m.join(',')+')'
+   video.style.visibility='visible'
+ }
  function paint(screen,camera,after){
    if(!after){
      const map=texture||(state!=='off'?card:null)
@@ -265,10 +293,11 @@ export function movieNight(g,hud,clear,action){
      }
      return
    }
+   if(video&&!video.hidden)return projectMovie(screen,camera)
    if(state!=='choices')return
    const corner=(x,y)=>screen.localToWorld(new T.Vector3(x,y,0)).project(camera)
    const a=corner(-2.57,.78),b=corner(2.57,-.7)
    Object.assign(tiles.style,{left:(a.x+1)*50+'%',top:(1-a.y)*50+'%',width:(b.x-a.x)*50+'%',height:(a.y-b.y)*50+'%'})
  }
- c.tv={tick,label,input,paint,ui,leave,pause}
+ c.tv={reuseRoom,tick,label,input,paint,ui,leave,pause}
 }

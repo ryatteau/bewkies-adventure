@@ -277,6 +277,7 @@ export async function view(canvas){
       perform=cabinAct(cast)
       for(const model of cast.models)inside.add(model.actor)
     }
+    if(g.cabin.tv.reuseRoom?.(w,h))return
     perform(g,dt,t)
     g.cabin.tv.paint(room.screen,camera,false)
     room.update(camera,g,dt,t,w/h)
